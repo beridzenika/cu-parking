@@ -1,8 +1,8 @@
 /* The lot map: draws the courtyard, bays, routes and explored cells as SVG. */
 let LOTBASE={};
 function lotBase(){if(LOTBASE[S.lang])return LOTBASE[S.lang];const tr=mulberry(5);let s='';
- for(let x=4;x<960;x+=22){if(x>440&&x<530)continue;const deep=x>=625&&x<955,y=deep?26+tr()*22:6+tr()*10;s+=`<circle cx="${x+tr()*8}" cy="${y}" r="${(deep?18:13)+tr()*7}" fill="${tr()<.5?'#2e6638':'#3b7845'}"/>`}
- s+='<path d="M10 28H465V0H515V28H630V73H958V294H10Z" fill="#383b40"/><path d="M10 28H465M515 28H630V73H958V294" fill="none" stroke="#d6d8db" stroke-width="2.5"/>';
+ for(let x=4;x<960;x+=22){if(x>440&&x<530)continue;const deep=x>=625&&x<955,y=deep?26+tr()*22:6+tr()*10+drop(x);if(drop(x)>16)s+=`<circle cx="${x+tr()*8}" cy="${4+tr()*drop(x)*.6}" r="${13+tr()*7}" fill="${tr()<.5?'#2e6638':'#3b7845'}"/>`;s+=`<circle cx="${x+tr()*8}" cy="${y}" r="${(deep?18:13)+tr()*7}" fill="${tr()<.5?'#2e6638':'#3b7845'}"/>`}
+ s+='<path d="M10 73L465 28V0H515V28H630V73H958V294H10Z" fill="#383b40"/><path d="M10 73L465 28M515 28H630V73H958V294" fill="none" stroke="#d6d8db" stroke-width="2.5"/>';
  s+='<path d="M40 168H930M490 6V168" fill="none" stroke="rgb(255 255 255/.3)" stroke-width="2" stroke-dasharray="12 9"/>';
  s+='<path d="M0 294H1020V330H0Z" fill="#c4674c"/><path d="M0 311H1020" stroke="#a24f39" stroke-width="2"/>';
  s+='<path d="M395 294V232Q395 210 418 210H552Q575 210 575 232V294Z" fill="#c96c50" stroke="#a24f39" stroke-width="2"/><path d="M485 252L418 212M485 252L552 212M485 252L397 262M485 252L573 262M485 252V212" stroke="#a24f39" stroke-width="1.5"/>';
@@ -17,5 +17,6 @@ function lotHTML(o={}){const tm=now(),rt=o.route;let s=`<svg viewBox="0 0 ${VW} 
   const who=st.st==='o'?st.s.plate:st.st==='r'?st.r.plate:'',tip=esc(`${sp.id} · ${t('ty_'+sp.type)} · ${t('st_'+st.st)}${who?' · '+who:''}`),tag=sp.type==='vip'?'VIP':sp.type==='ev'?'EV':'';
   let lab;if(sp.kind==='par')lab=(sp.type==='dis'?`<use href="#icDis" x="${sp.cx-26}" y="${sp.cy-7}" width="13" height="13"/>`:tag?`<text class="tg" x="${sp.cx-18}" y="${sp.cy+3.5}">${tag}</text>`:'')+`<text x="${sp.cx+(sp.type!=='reg'?8:0)}" y="${sp.cy+3.5}">${sp.id}</text>`;
   else lab=(tag?`<text class="tg" x="${sp.cx}" y="${sp.cy-8}">${tag}</text>`:'')+`<text x="${sp.cx}" y="${sp.cy+(tag?6:3.5)}">${sp.id}</text>`;
+  if(sp.z==='A'&&sp.kind==='par')lab=`<g transform="rotate(${sp.deg-90} ${sp.cx.toFixed(1)} ${sp.cy.toFixed(1)})">${lab}</g>`;
   s+=`<g class="${cls.join(' ')}" data-spot="${sp.id}" tabindex="0" role="button" aria-label="${tip}"><title>${tip}</title><rect x="${-sp.W/2}" y="${-sp.L/2}" width="${sp.W}" height="${sp.L}" rx="3" transform="translate(${sp.cx.toFixed(1)} ${sp.cy.toFixed(1)}) rotate(${sp.deg})"/>${lab}</g>`}
  return s+'</svg>'}

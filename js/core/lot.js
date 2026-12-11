@@ -3,12 +3,16 @@
    Tree-side wall (top): 1 accessible + 1 parallel + 6 angled "\" ; by the entrance: 2 parallel + 4 angled "/"
    Building side (bottom): 13 perpendicular | round tower | 13 perpendicular. Entrance from the street in the middle of the tree-side wall, opposite the tower. */
 const VW=970,VH=330,CS=20,GW=Math.ceil(VW/CS),GH=Math.ceil(VH/CS);
+/* The tree-side wall left of the entrance slopes from (10,73) up to (465,28), so both end walls are the same height. */
+const TILT=Math.atan(45/455),drop=x=>Math.max(0,465-x)*45/455;
+const tilted=(x,y)=>[465+(x-465)*Math.cos(TILT)+(y-28)*Math.sin(TILT),28-(x-465)*Math.sin(TILT)+(y-28)*Math.cos(TILT)];
 function walkable(r,c){if(r<0||c<0||r>=GH||c>=GW)return false;const x=c*CS+10,y=r*CS+10;
- const aisle=x>=20&&x<=945&&y>=95&&y<=225&&!(x>=385&&x<=585&&y>=195)&&!(x>=630&&x<=955&&y<130);
+ const aisle=x>=20&&x<=945&&y>=95+drop(x)&&y<=225&&!(x>=385&&x<=585&&y>=195)&&!(x>=630&&x<=955&&y<130);
  return aisle||(x>=465&&x<=515&&y<=95)}
 const ENT=[0,24],DOOR=[9,24];
 const SPOTS=[],SP={};
-function addSpot(id,z,type,kind,cx,cy,W,L,deg,mx,my){const sp={id,z,type,kind,cx,cy,W,L,deg,mx,my};let best=1e9;
+function addSpot(id,z,type,kind,cx,cy,W,L,deg,mx,my){if(z==='A'){[cx,cy]=tilted(cx,cy);[mx,my]=tilted(mx,my);deg-=TILT*180/Math.PI}
+ const sp={id,z,type,kind,cx,cy,W,L,deg,mx,my};let best=1e9;
  for(let r=0;r<GH;r++)for(let c=0;c<GW;c++)if(walkable(r,c)){const d=(c*CS+10-mx)**2+(r*CS+10-my)**2;if(d<best){best=d;sp.acc=[r,c]}}
  SPOTS.push(sp);SP[id]=sp}
 {const R=Math.SQRT1_2;
