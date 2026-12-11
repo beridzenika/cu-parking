@@ -1,0 +1,25 @@
+/* Lot geometry: the 40 bays of the CU courtyard lot, the drivable grid used by search, walking distances to the building door. */
+/* ---------- lot geometry: CU courtyard lot, simplified from the campus map ----------
+   Tree-side wall (top): 1 accessible + 1 parallel + 6 angled "\" ; by the entrance: 2 parallel + 4 angled "/"
+   Building side (bottom): 13 perpendicular | round tower | 13 perpendicular. Entrance from the street in the middle of the tree-side wall, opposite the tower. */
+const VW=970,VH=330,CS=20,GW=Math.ceil(VW/CS),GH=Math.ceil(VH/CS);
+function walkable(r,c){if(r<0||c<0||r>=GH||c>=GW)return false;const x=c*CS+10,y=r*CS+10;
+ const aisle=x>=20&&x<=945&&y>=95&&y<=225&&!(x>=385&&x<=585&&y>=195)&&!(x>=630&&x<=955&&y<130);
+ return aisle||(x>=465&&x<=515&&y<=95)}
+const ENT=[0,24],DOOR=[9,24];
+const SPOTS=[],SP={};
+function addSpot(id,z,type,kind,cx,cy,W,L,deg,mx,my){const sp={id,z,type,kind,cx,cy,W,L,deg,mx,my};let best=1e9;
+ for(let r=0;r<GH;r++)for(let c=0;c<GW;c++)if(walkable(r,c)){const d=(c*CS+10-mx)**2+(r*CS+10-my)**2;if(d<best){best=d;sp.acc=[r,c]}}
+ SPOTS.push(sp);SP[id]=sp}
+{const R=Math.SQRT1_2;
+ addSpot('A1','A','dis','par',58,49,30,68,90,58,64);addSpot('A2','A','reg','par',130,49,30,68,90,130,64);
+ for(let i=0;i<6;i++){const x0=186+i*40;addSpot('A'+(i+3),'A','reg','ang',x0+28*R,41+28*R,28,56,-45,x0+56*R,41+56*R)}
+ addSpot('B1','B','ev','par',676,94,30,64,90,676,109);addSpot('B2','B','ev','par',744,94,30,64,90,744,109);
+ for(let i=0;i<4;i++){const x0=826+i*38;addSpot('B'+(i+3),'B','reg','ang',x0-28*R,86+28*R,28,56,45,x0-56*R,86+56*R)}
+ for(let i=0;i<13;i++){const id='C'+(i+1),x=33+i*27;addSpot(id,'C',i>=11?'vip':'reg','perp',x,264,26,52,180,x,238)}
+ for(let i=0;i<13;i++){const id='D'+(i+1),x=611+i*27;addSpot(id,'D',i<=1?'vip':'reg','perp',x,264,26,52,180,x,238)}}
+const WALK={};
+{const dist=new Map(),q=[DOOR];dist.set(DOOR[0]*GW+DOOR[1],0);
+ while(q.length){const[r,c]=q.shift(),d=dist.get(r*GW+c);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const nr=r+a,nc=c+b;if(walkable(nr,nc)&&!dist.has(nr*GW+nc)){dist.set(nr*GW+nc,d+1);q.push([nr,nc])}}}
+ for(const sp of SPOTS)WALK[sp.id]=dist.get(sp.acc[0]*GW+sp.acc[1])+1}
+const metres=id=>WALK[id]*2;

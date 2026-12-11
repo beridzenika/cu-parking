@@ -1,0 +1,7 @@
+/* View: reservations and optimizer */
+.pred{background:var(--sunk);border-left:4px solid var(--cu-blue);border-radius:4px;padding:12px 14px;font-size:14px;display:grid;gap:6px}
+.pl{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute)}
+.optnums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.optnums div{background:var(--sunk);border-radius:4px;padding:10px 12px}
+.optnums b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.optnums span{font-size:12px;color:var(--mute);font-weight:700;text-transform:uppercase}

@@ -1,0 +1,86 @@
+/* Reusable components: buttons, tags, cards, KPI tiles, tables, chips, plate, bars, toast, modal. */
+.btn{min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--line);background:var(--panel);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--blue)}
+.btn.pri{background:var(--cu-blue);border-color:var(--cu-blue);color:#fff}
+.btn.pri:hover{background:var(--cu-navy);border-color:var(--cu-navy)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn.warn{color:var(--occ)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;min-height:36px;padding:0 12px;font-weight:700;cursor:pointer;font-size:14px}
+.seg button.on{background:var(--cu-navy);color:#fff}
+
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:3px;white-space:nowrap;background:var(--sunk);color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.tag.ai{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+.tag.sim{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent-ink);border:1px dashed currentColor}
+.top .tag.sim{color:var(--accent);background:transparent}
+.tag.real{background:color-mix(in srgb,var(--free) 14%,transparent);color:var(--free)}
+
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--cu-blue);border-radius:var(--r);padding:18px;box-shadow:var(--sh)}
+.ch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.note{color:var(--mute);font-size:14px;margin:10px 0 0}
+.warn{color:var(--occ);font-size:14px}
+.form{display:grid;gap:12px;align-content:start}
+.row2{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.row3{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+
+/* KPI tiles: solid colour blocks like the category tiles on cu.edu.ge */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
+.kpi{border-radius:4px;padding:14px 16px;display:grid;gap:2px;background:var(--cu-navy);color:#fff}
+.kpi span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;opacity:.9}
+.kpi b{font-size:clamp(26px,3vw,34px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi small{font-size:13px;opacity:.85}
+.kpi.f{background:var(--cu-green)}.kpi.o{background:#b3312a}.kpi.r{background:var(--cu-blue)}.kpi.p{background:var(--cu-peach);color:var(--cu-navy)}
+
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{text-align:start;font-size:12px;color:var(--mute);font-weight:700;padding:8px;border-bottom:2px solid var(--line);text-transform:uppercase;letter-spacing:.04em}
+.tbl td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nw{white-space:nowrap}
+
+.st{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:3px;font-size:13px;font-weight:700;white-space:nowrap}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.st.f,.st.ontime,.st.completed,.st.admit,.st.arrived{color:var(--free);background:color-mix(in srgb,var(--free) 13%,transparent)}
+.st.o,.st.noshow,.st.late,.st.deny{color:var(--occ);background:color-mix(in srgb,var(--occ) 13%,transparent)}
+.st.r,.st.booked{color:var(--res);background:color-mix(in srgb,var(--res) 14%,transparent)}
+.st.early,.st.confirm{color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 20%,transparent)}
+.st.cancelled{color:var(--mute);background:var(--sunk)}
+
+.plate{font:700 15px/1 var(--mono);letter-spacing:.04em;border:2px solid var(--ink);border-radius:4px;padding:3px 6px 2px;white-space:nowrap;display:inline-block;background:light-dark(#fff,#08101e)}
+.pbar{height:8px;border-radius:2px;background:var(--sunk);overflow:hidden;display:flex;min-width:80px}
+.pbar i{display:block;height:100%}
+.bars{display:grid;gap:10px}
+.bars>div{display:grid;grid-template-columns:9em 1fr auto;gap:10px;align-items:center;font-size:14px}
+.bars .pbar{height:12px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:12px 0;font-size:15px}
+.kv dt{color:var(--mute);font-weight:600}.kv dd{margin:0;font-weight:700}
+
+/* square date badge, as used for news and events on cu.edu.ge */
+.dbadge{width:62px;min-height:58px;background:var(--cu-navy);color:#fff;border-radius:3px;display:grid;place-content:center;text-align:center;border-bottom:3px solid var(--accent)}
+.dbadge b{font:700 16px/1.1 var(--mono)}
+.dbadge small{font-size:11px;opacity:.85}
+
+.fig{position:relative;min-height:240px}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,40px);opacity:0;background:var(--cu-navy);color:#fff;border-left:4px solid var(--accent);padding:12px 18px;border-radius:4px;font-weight:700;transition:.25s;z-index:60;max-width:min(92vw,520px);pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;background:rgb(9 20 42/.55);display:grid;place-items:center;z-index:50;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:var(--panel);border-radius:var(--r);border-top:4px solid var(--accent);padding:22px;width:min(100%,460px);display:grid;gap:14px;max-height:90vh;overflow:auto}
+
+@media(max-width:600px){
+  .card{padding:14px}
+  table{font-size:13px}
+  .stack thead{display:none}
+  .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+  .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px;font-weight:700}
+  .stack td:empty{display:none}
+}

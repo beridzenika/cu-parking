@@ -1,0 +1,9 @@
+/* View: tariffs */
+.dayband{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;margin-top:16px;align-items:end}
+.dayband div{height:92px;border-radius:2px;background:var(--cu-blue);display:flex;align-items:end;justify-content:center;color:#fff;font-size:11px;font-weight:800;padding-bottom:4px}
+.dayband div.now{background:var(--accent);color:var(--cu-navy)}
+.hrs{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;font:600 11px var(--mono);color:var(--mute);margin-top:4px}
+.hrs span{text-align:center}
+.mults{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:10px}
+.btab input{min-height:40px}.btab td{padding:6px 4px}
+@media(max-width:600px){.hrs span:nth-child(odd){visibility:hidden}.dayband div{font-size:0}}

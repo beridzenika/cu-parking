@@ -1,0 +1,32 @@
+/* Design tokens: Caucasus University colours, fonts and both themes.
+   Brand colours taken from cu.edu.ge: #336699 blue, #162a4f navy, #ffa000 yellow,
+   plus the site's category tiles #23752d green and #f2ae72 peach. */
+:root{
+  color-scheme:light dark;
+  --cu-blue:#336699;--cu-navy:#162a4f;--cu-navy-2:#0e264e;--cu-yellow:#ffa000;--cu-green:#23752d;--cu-peach:#f2ae72;
+
+  --bg:light-dark(#f3f5f8,#0b1322);
+  --panel:light-dark(#ffffff,#121e35);
+  --sunk:light-dark(#edf1f6,#0e192d);
+  --ink:light-dark(#162a4f,#e6ebf3);
+  --mute:light-dark(#566683,#9cabc4);
+  --line:light-dark(#dae1eb,#22314e);
+  --header:light-dark(#162a4f,#09142a);
+
+  --blue:light-dark(#336699,#7aa8da);
+  --accent:#ffa000;
+  --accent-ink:light-dark(#7a4d00,#ffc24d);
+
+  /* bay status */
+  --free:light-dark(#23752d,#47b55b);
+  --occ:light-dark(#b3312a,#ef6b5e);
+  --res:light-dark(#336699,#7aa8da);
+
+  --font:"Noto Sans","Noto Sans Georgian",system-ui,sans-serif;
+  --mono:"Noto Sans Mono","Noto Sans Georgian",ui-monospace,monospace;
+  --r:6px;
+  --sh:0 1px 2px rgb(22 42 79/.06),0 6px 18px rgb(22 42 79/.06);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

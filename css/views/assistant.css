@@ -1,0 +1,16 @@
+/* View: assistant */
+.chatgrid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.chat{display:grid;grid-template-rows:1fr auto auto;gap:10px;min-height:520px}
+.msgs{display:flex;flex-direction:column;gap:10px;overflow:auto;max-height:520px;padding:4px}
+.msg{max-width:85%;padding:10px 14px;border-radius:12px;font-size:15px;line-height:1.45}
+.msg.u{align-self:flex-end;background:var(--cu-blue);color:#fff;border-bottom-right-radius:3px}
+.msg.b{align-self:flex-start;background:var(--sunk);border-bottom-left-radius:3px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chips button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}
+.chips button:hover{border-color:var(--accent)}
+.chatin{display:flex;gap:8px}
+.toks{display:flex;flex-wrap:wrap;gap:4px}
+.toks span{background:var(--sunk);border-radius:3px;padding:1px 7px;font:600 13px var(--mono)}
+.dbg{display:grid;gap:12px;font-size:14px}
+.dbg h3{margin:0 0 4px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:1000px){.chatgrid{grid-template-columns:minmax(0,1fr)}}
