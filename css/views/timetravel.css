@@ -1,0 +1,117 @@
+/* Time travel (header clock, dashboard time bar, map-at-a-time bar), notices and the spot-picking dialog. */
+
+/* ---- header clock as a button ---- */
+button.clock {
+  font: inherit;
+  color: inherit;
+  background: rgb(255 255 255/0.08);
+  border: 1px solid rgb(255 255 255/0.18);
+  cursor: pointer;
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+button.clock:hover:not(:disabled) {
+  background: rgb(255 255 255/0.16);
+}
+button.clock:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.clock .ahead {
+  margin-left: 6px;
+  font-size: 0.75em;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--rsv, #f5a524);
+  color: #000;
+}
+
+/* ---- admin time bar and clock dialog ---- */
+.timebar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 14px;
+}
+.ttgrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.ttnow {
+  margin: 0 0 6px;
+}
+#mbox[data-kind='tt'] input[type='datetime-local'] {
+  font: inherit;
+  padding: 6px;
+}
+
+/* ---- map at a chosen time ---- */
+.viewat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 10px;
+}
+
+/* ---- notices ---- */
+.notice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  margin: 0 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--rsv, #f5a524);
+  background: rgba(245, 165, 36, 0.12);
+}
+
+/* ---- spot picking dialog ---- */
+.mbox.wide,
+#mbox.wide {
+  width: min(100%, 780px);
+}
+.bkgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 700px) {
+  .bkgrid {
+    grid-template-columns: 1fr;
+  }
+}
+.bkrow {
+  margin: 0 0 12px;
+}
+.bkrow > span {
+  display: block;
+  font-size: 0.8em;
+  opacity: 0.75;
+  margin-bottom: 4px;
+}
+.seg.wrap {
+  flex-wrap: wrap;
+}
+.seg button.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.bkmap {
+  max-height: 46vh;
+  overflow: auto;
+}
+.lot .bay.pick {
+  cursor: pointer;
+}
+.lot .bay.pick:hover rect,
+.lot .bay.pick:focus rect {
+  stroke: var(--blue, #3b82f6);
+  stroke-width: 3;
+}

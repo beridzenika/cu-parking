@@ -1,0 +1,126 @@
+/* Booking: the "Reserve now" cards and the confirmation dialog. */
+
+/* One-click card at the top of the dashboard and the bookings page (users only). */
+.quick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  background: var(--cu-navy);
+  color: #fff;
+  border-radius: var(--r);
+  border-left: 6px solid var(--accent);
+  box-shadow: var(--sh);
+}
+.quick b {
+  display: block;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.quick small {
+  color: #b9c6dc;
+  font-size: 14px;
+}
+.quick[hidden] {
+  display: none;
+}
+.btn.big {
+  min-height: 52px;
+  padding: 0 26px;
+  font-size: 17px;
+}
+.quick .btn.pri {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--cu-navy);
+}
+.quick .btn.pri:hover {
+  background: #ffb733;
+  border-color: #ffb733;
+}
+
+/* Dialog: shortcuts, summary, price, success. */
+.bkrow {
+  display: grid;
+  gap: 6px;
+}
+.bkrow > span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.bkrow .seg {
+  flex-wrap: wrap;
+  justify-self: start;
+}
+.bksum {
+  margin: 0;
+}
+.bkprice {
+  font: 800 24px/1.2 var(--font);
+  color: var(--cu-blue);
+}
+.bkpay {
+  margin: 0;
+}
+.bkdone {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.bkdone h2 {
+  font-size: 22px;
+}
+.bkdone p {
+  margin: 0;
+  color: var(--mute);
+}
+.bkcheck {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--free);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  font-weight: 800;
+  animation: pop 0.35s ease-out;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* The booking just made, highlighted in the list for a few seconds. */
+tr.new {
+  animation: flash 3s ease-out;
+}
+@keyframes flash {
+  from {
+    background: rgb(255 160 0/0.35);
+  }
+  to {
+    background: transparent;
+  }
+}
+.tbl caption {
+  text-align: start;
+  padding: 0 0 10px;
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bkcheck,
+  tr.new {
+    animation: none;
+  }
+}

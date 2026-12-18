@@ -1,3 +1,9 @@
 /* View: parking spots */
-.filters{display:flex;flex-wrap:wrap;gap:12px}
-.filters label{min-width:180px}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.filters label {
+  min-width: 180px;
+}

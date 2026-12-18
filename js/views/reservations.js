@@ -1,24 +1,251 @@
-/* View: reservations and the optimizer panel. */
-RV.reservations=()=>{fillSel('#rfRole',ROLES,roleLab);fillSel('#rfNeeds',NEEDS,needLab);
- const d0=dayStart(now()),days=[0,1,2,3,4,5,6];fillSel('#rfDay',days,i=>{const d=new Date(d0+i*DAY+12*HOUR);return i<2?dlabel(d.getTime()):t('dow_'+d.getDay())+' '+pad(d.getDate())+'.'+pad(d.getMonth()+1)});
- if(!$('#rfTime').value){const n=new Date(now()+HOUR);$('#rfTime').value=pad(n.getHours())+':00'}
- $('#plates').innerHTML=Object.keys(S.veh).map(p=>`<option value="${p}">${esc(S.veh[p].name)}</option>`).join('');
- resPreview();renderOpt();
- $$('#resFilter button').forEach(b=>b.classList.toggle('on',b.dataset.rf===RF));
- const tm=now();let list=S.res.slice().sort((a,b)=>a.start-b.start);if(RF==='up')list=list.filter(r=>(r.status==='booked'||r.status==='arrived')&&r.end>tm-HOUR);
- $('#resTbl').innerHTML=`<thead><tr><th>${t('plate')}</th><th>${t('role')}</th><th>${t('time')}</th><th>${t('spot')}</th><th>${t('status')}</th><th>${t('prediction')}</th><th>${t('arrival')}</th><th></th></tr></thead><tbody>${list.map(r=>{const p=r.status==='booked'?arrivalP(r):null;
-  return`<tr><td><span class="plate">${esc(r.plate)}</span><br><small class="note">${esc(r.name||'')}</small></td><td>${roleLab(r.role)}${r.needs!=='none'?' · '+needLab(r.needs):''}</td><td class="nw">${when(r.start)}–${hm(r.end)}</td><td><b>${r.spot}</b> <small class="note">${typeLab(SP[r.spot].type)}</small></td><td><span class="st ${r.status}">${t('rs_'+r.status)}</span></td>
-  <td>${p?`<small>${t('p_late')} ${pct(p.late)} · ${t('p_noshow')} ${pct(p.noshow)}</small>${pBar(p)}`:''}</td><td>${r.arr!=null?`<span class="st ${r.arr>5?'late':r.arr<-5?'early':'ontime'}">${t(r.arr>5?'arr_late':r.arr<-5?'arr_early':'arr_ontime',{m:Math.abs(r.arr)})}</span>`:''}</td>
-  <td>${r.status==='booked'?`<div class="acts"><button class="btn sm" type="button" data-checkin="${r.plate}">${t('to_gate')}</button><button class="btn sm warn" type="button" data-cancel="${r.id}">${t('cancel')}</button></div>`:''}</td></tr>`}).join('')}</tbody>`;
- if(!list.length)$('#resTbl').innerHTML=`<tbody><tr><td class="note">${t('none')}</td></tr></tbody>`};
-function resDraft(){const day=+$('#rfDay').value||0,[h,m]=($('#rfTime').value||'09:00').split(':').map(Number),dur=clamp(parseFloat($('#rfDur').value)||2,.5,12);
- const start=dayStart(now())+day*DAY+h*HOUR+m*MIN;return{plate:normPlate($('#rfPlate').value),name:S.veh[normPlate($('#rfPlate').value)]?.name||'',role:$('#rfRole').value,needs:$('#rfNeeds').value,start,end:start+dur*HOUR}}
-function resPreview(){const d=resDraft(),f=resFacts(d),p=arrivalP(d),sp=bestSpotFor(d),rel=d.plate?reliability(d.plate):null;
- $('#rfPred').innerHTML=`<div>${t('kb_allowed')}: <b>${[...f.allowed].map(typeLab).join(', ')}</b>${f.prefer?' · '+t('kb_prefer')+': <b>'+typeLab(f.prefer)+'</b>':''}</div>
- <div>${sp?t('suggest_spot',{s:sp,m:metres(sp)}):`<span class="warn">${t('no_spot')}</span>`}</div>
- <div class="pl"><span>${t('p_on')} ${pct(p.ontime)} · ${t('p_late')} ${pct(p.late)} · ${t('p_noshow')} ${pct(p.noshow)}</span></div>${pBar(p)}
- <div class="note" style="margin:0">${t('rel_'+(rel||'none'))} · ${t('hold_v',{m:10+Math.round(20*p.late)})}</div>`}
-function renderOpt(){const o=S.opt,n=S.res.filter(r=>r.status==='booked'&&r.start>now()-30*MIN).length;
- $('#optOut').innerHTML=o?`<div class="optnums"><div><span>${t('opt_cost')}</span><b>${Math.round(o.start)} → ${Math.round(o.best)}</b></div><div><span>${t('opt_moved')}</span><b>${o.moved} / ${o.n}</b></div><div><span>${t('opt_conf')}</span><b>${o.startConf} → ${o.endConf}</b></div></div>`:`<p class="note">${t('opt_none',{n})}</p>`;
- $('#optFig').style.display=o?'':'none';const tr=o?o.trace:[];chart($('#ch-opt'),{x:[0,Math.max(1,tr.length-1)],y:[0,Math.max(10,...tr)*1.05],series:[{pts:tr.map((v,i)=>[i,v]),c:'var(--blue)',area:1}],xt:[],xf:x=>x,yt:o?[0,Math.round(Math.max(...tr)/2),Math.round(Math.max(...tr))]:[0],yf:y=>Math.round(y),legend:[[t('opt_curve'),'var(--blue)']]});
- $$('[data-opt-out]').forEach(e=>e.innerHTML=$('#optOut').innerHTML)}
+/* View: bookings. The "Reserve now" cards, the booking form (opens the confirmation dialog in
+   js/views/booking.js), the list of bookings (everyone's for an admin, one's own for a user) and the
+   optimizer panel (admin). Booking rules live in js/core/booking.js and js/core/schedule.js. */
+
+/* ================= THE VIEW ================= */
+
+RV.reservations = () => {
+  fillSel('#rfRole', ROLES, roleLab);
+  fillSel('#rfNeeds', NEEDS, needLab);
+  const d0 = dayStart(now()),
+    days = [0, 1, 2, 3, 4, 5, 6];
+  fillSel('#rfDay', days, i => {
+    const d = new Date(d0 + i * DAY + 12 * HOUR);
+    return i < 2
+      ? dlabel(d.getTime())
+      : t('dow_' + d.getDay()) + ' ' + pad(d.getDate()) + '.' + pad(d.getMonth() + 1);
+  });
+  // The start defaults to "now" and keeps following the clock until the person types a time of their own.
+  const tf = $('#rfTime');
+  if (!tf.value || tf.dataset.auto === '1') {
+    tf.value = Booking.timeValue(now());
+    tf.dataset.auto = '1';
+  }
+  tf.min = $('#rfDay').value === '0' ? Booking.timeValue(now()) : ''; // today: nothing before this minute
+  // Suggestions: an admin may book for any registered car; a user only sees their own plates.
+  const known = ROLE === 'admin' ? Object.keys(S.veh) : ME.plates.filter(p => S.veh[p]);
+  $('#plates').innerHTML = known
+    .map(p => `<option value="${p}">${esc(S.veh[p].name)}</option>`)
+    .join('');
+  if (ROLE === 'user') {
+    $('#rfRole').value = ME.role;
+    const pl = $('#rfPlate');
+    if (!pl.dataset.filled && ME.plates.length) {
+      pl.value = ME.plates[0];
+      pl.dataset.filled = '1';
+    }
+  }
+  renderQuickCards();
+  renderNotices();
+  resPreview();
+  renderOpt();
+  $$('#resFilter button').forEach(b => b.classList.toggle('on', b.dataset.rf === RF));
+  const tm = now();
+  $('#resH').textContent = t(ROLE === 'admin' ? 'res_list' : 'my_res');
+  // Admins see every booking; a user sees only their own (the rule lives in js/auth/access.js).
+  let list = Access.visibleReservations(ROLE, ME, S.res).sort((a, b) => a.start - b.start);
+  if (RF === 'up')
+    list = list.filter(r => (r.status === 'booked' || r.status === 'arrived') && r.end > tm - HOUR);
+  // Admins get the full table (who, role, AI prediction, check-in); users a short one of their own bookings.
+  $('#resTbl').innerHTML = !list.length
+    ? `<tbody><tr><td class="note">${t('none')}</td></tr></tbody>`
+    : ROLE === 'admin' ? resTableAdmin(list) : resTableUser(list);
+};
+
+/* ================= BOOKINGS TABLES ================= */
+
+const ARRIVAL_TOLERANCE = 5;   // minutes: arriving within this of the booked time counts as on time
+
+/* How early or late a car arrived, as a coloured chip (blank while it has not arrived). */
+function arrivalChipHTML(r) {
+  if (r.arr == null) return '';
+  const kind = r.arr > ARRIVAL_TOLERANCE ? 'late' : r.arr < -ARRIVAL_TOLERANCE ? 'early' : 'ontime';
+  return `<span class="st ${kind}">${t('arr_' + kind, { m: Math.abs(r.arr) })}</span>`;
+}
+
+const predictionHTML = p =>
+  `<small>${t('p_late')} ${pct(p.late)} · ${t('p_noshow')} ${pct(p.noshow)}</small>${pBar(p)}`;
+
+function resRowAdmin(r) {
+  const p = r.status === 'booked' ? arrivalP(r) : null;
+  const needs = r.needs !== 'none' ? ' · ' + needLab(r.needs) : '';
+  const actions =
+    r.status === 'booked'
+      ? `<div class="acts"><button class="btn sm" type="button" data-checkin="${esc(r.plate)}">${t('to_gate')}</button>` +
+        `<button class="btn sm warn" type="button" data-cancel="${r.id}">${t('cancel')}</button></div>`
+      : '';
+  return `<tr>
+    <td><span class="plate">${esc(r.plate)}</span><br><small class="note">${esc(r.name || '')}</small></td>
+    <td>${roleLab(r.role)}${needs}</td>
+    <td class="nw">${when(r.start)}–${hm(r.end)}</td>
+    <td>${spotCellHTML(r)}</td>
+    <td><span class="st ${r.status}">${t('rs_' + r.status)}</span></td>
+    <td>${p ? predictionHTML(p) : ''}</td>
+    <td>${arrivalChipHTML(r)}</td>
+    <td>${actions}</td></tr>`;
+}
+
+function resTableAdmin(list) {
+  const heads = ['plate', 'role', 'time', 'spot', 'status', 'prediction', 'arrival'];
+  return `<thead><tr>${heads.map(h => `<th>${t(h)}</th>`).join('')}<th></th></tr></thead>
+    <tbody>${list.map(resRowAdmin).join('')}</tbody>`;
+}
+
+/* Short table for users: time, spot, status, price and a cancel button. No names, roles or AI numbers. */
+function resRowUser(r) {
+  const cancel =
+    r.status === 'booked'
+      ? `<button class="btn sm warn" type="button" data-cancel="${r.id}">${t('cancel')}</button>`
+      : '';
+  return `<tr${r.id === LASTBOOKED ? ' class="new"' : ''}>
+    <td class="nw">${when(r.start)}–${hm(r.end)}<br><small class="note">${esc(r.plate)}</small></td>
+    <td>${spotCellHTML(r)}</td>
+    <td><span class="st ${r.status}">${t('rs_' + r.status)}</span></td>
+    <td>${costHTML(r)}</td><td>${cancel}</td></tr>`;
+}
+
+function resTableUser(list) {
+  const mine = Access.visibleReservations(ROLE, ME, S.res);
+  return `<caption class="note">${costSummary(mine)}</caption>
+    <thead><tr><th>${t('time')}</th><th>${t('spot')}</th><th>${t('status')}</th><th>${t('bk_col_price')}</th><th></th></tr></thead>
+    <tbody>${list.map(resRowUser).join('')}</tbody>`;
+}
+
+/* ================= BOOKING FORM ================= */
+
+function resDraft() {
+  const day = +$('#rfDay').value || 0,
+    [h, m] = ($('#rfTime').value || '09:00').split(':').map(Number),
+    dur = clamp(parseFloat($('#rfDur').value) || 2, 0.5, 12);
+  let start = dayStart(now()) + day * DAY + h * HOUR + m * MIN;
+  // The untouched default "now" follows the clock, so it can never become a past time while the form sits open.
+  if ($('#rfTime').dataset.auto === '1' && day === 0) start = Booking.earliestStart(now());
+  const plate = normPlate($('#rfPlate').value);
+  const isUser = ROLE === 'user';
+  return {
+    plate,
+    name: S.veh[plate]?.name || '',
+    role: isUser ? ME.role : $('#rfRole').value,                            // a user cannot pick a higher role (e.g. VIP)
+    owner: isUser ? ME.email : undefined,
+    needs: isUser ? Booking.needsFor(S.veh[plate]) : $('#rfNeeds').value,   // ...nor claim a special need
+    start,
+    end: start + dur * HOUR,
+  };
+}
+function resPreview() {
+  const d = resDraft(),
+    f = resFacts(d),
+    p = arrivalP(d),
+    sp = bestSpotFor(d),
+    rel = d.plate ? reliability(d.plate) : null,
+    adm = ROLE === 'admin',
+    fee = calcFee(d.start, d.end, d.role),
+    ck = Booking.validate(d, now());
+  $('#rfErr').textContent = d.plate && !ck.ok ? bkErrText(ck) : ''; // problems show right under the form, not in a toast
+  $('#rfPred').innerHTML =
+    `<div${adm ? '' : ' hidden'}>${t('kb_allowed')}:<b>${[...f.allowed].map(typeLab).join(', ')}</b>${f.prefer ? ' · ' + t('kb_prefer') + ': <b>' + typeLab(f.prefer) + '</b>' : ''}</div>
+ <div>${sp ? t('suggest_spot', { s: sp, m: metres(sp) }) : `<span class="warn">${t('no_spot')}</span>`}</div>
+ <div class="pl"${adm ? '' : ' hidden'}><span>${t('p_on')} ${pct(p.ontime)} · ${t('p_late')} ${pct(p.late)} · ${t('p_noshow')} ${pct(p.noshow)}</span></div>${adm ? pBar(p) : ''}
+ <div class="note" style="margin:0"${adm ? '' : ' hidden'}>${t('rel_' + (rel || 'none'))} · ${t('hold_v', { m: holdForLateness(p.late) })}</div>
+ <div class="pl"><span>${t('bk_price')}: <b>${priceText(fee.total)}</b></span></div>`;
+}
+function renderOpt() {
+  const o = S.opt,
+    n = S.res.filter(r => r.status === 'booked' && r.start > now() - 30 * MIN).length;
+  $('#optOut').innerHTML = o
+    ? `<div class="optnums">` +
+      `<div><span>${t('opt_cost')}</span><b>${Math.round(o.start)} → ${Math.round(o.best)}</b></div>` +
+      `<div><span>${t('opt_moved')}</span><b>${o.moved} / ${o.n}</b></div>` +
+      `<div><span>${t('opt_conf')}</span><b>${o.startConf} → ${o.endConf}</b></div></div>`
+    : `<p class="note">${t('opt_none', { n })}</p>`;
+  $('#optFig').style.display = o ? '' : 'none';
+  const tr = o ? o.trace : [];
+  chart($('#ch-opt'), {
+    x: [0, Math.max(1, tr.length - 1)],
+    y: [0, Math.max(10, ...tr) * 1.05],
+    series: [{ pts: tr.map((v, i) => [i, v]), c: 'var(--blue)', area: 1 }],
+    xt: [],
+    xf: x => x,
+    yt: o ? [0, Math.round(Math.max(...tr) / 2), Math.round(Math.max(...tr))] : [0],
+    yf: y => Math.round(y),
+    legend: [[t('opt_curve'), 'var(--blue)']],
+  });
+  $$('[data-opt-out]').forEach(e => (e.innerHTML = $('#optOut').innerHTML));
+}
+
+/* ================= CLICKS AND INPUTS ================= */
+
+/* Cancel a booking. A user may cancel only their own (the rule lives in js/auth/access.js). */
+function cancelBooking(id) {
+  const res = S.res.find(x => x.id === +id);
+  if (!res) return;
+  if (!Access.canCancel(ROLE, ME, res)) return toast(t('not_yours'));
+  res.status = 'cancelled';
+  logEv('cancel', { plate: res.plate, spot: res.spot });
+  render();
+  toast(t('cancelled'));
+}
+
+/* Re-arrange every upcoming booking to cut walking and clashes (admin only). */
+function runOptimizer() {
+  if (!allow('optimize')) return;
+  const result = optimize();
+  render();
+  toast(
+    result
+      ? t('opt_done', { a: Math.round(result.start), b: Math.round(result.best), m: result.moved })
+      : t('opt_few'),
+  );
+}
+
+/* Clicks in the bookings list and optimizer panel. Returns true when handled. */
+function reservationClick(btn) {
+  const d = btn.dataset;
+  if (d.cancel) cancelBooking(d.cancel);
+  else if (d.checkin) {
+    $('#gPlate').value = d.checkin;
+    location.hash = 'gate';
+  } else if (d.rf) {
+    RF = d.rf;
+    render();
+  } else if (btn.id === 'optBtn' || d.runopt != null) runOptimizer();
+  else return false;
+  return true;
+}
+
+/* Typing a known plate fills the role and needs from its record; the preview follows every change. */
+function bindReservationForm() {
+  const form = $('#resForm');
+  form.addEventListener('input', e => {
+    if (e.target.id === 'rfTime') e.target.dataset.auto = '0';
+    if (e.target.id === 'rfPlate') {
+      const vehicle = S.veh[normPlate(e.target.value)];
+      if (vehicle) {
+        $('#rfRole').value = vehicle.role;
+        $('#rfNeeds').value = Booking.needsFor(vehicle);
+      }
+    }
+    resPreview();
+  });
+  form.addEventListener('change', resPreview);
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const draft = resDraft();
+    const check = Booking.validate(draft, now());
+    if (!check.ok) {
+      $('#rfErr').textContent = bkErrText(check);
+      return;
+    }
+    if (ROLE === 'user' && !Access.canBookPlate(ME, draft.plate, DIRECTORY)) {
+      toast(t('bot_plate_taken'));
+      return;
+    }
+    // Nothing is booked yet: the confirmation dialog opens first (js/views/booking.js).
+    openBooking({
+      base: { plate: draft.plate, name: draft.name, role: draft.role, owner: draft.owner, needs: draft.needs },
+      start: draft.start,
+      hours: (draft.end - draft.start) / HOUR,
+      startKey: $('#rfTime').dataset.auto === '1' && $('#rfDay').value === '0' ? 'now' : 'custom',
+    });
+  });
+}

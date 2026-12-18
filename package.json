@@ -1,0 +1,6 @@
+{
+  "name": "cu-parking",
+  "private": true,
+  "description": "CU Parking prototype (no build step; Node is only used for tests)",
+  "scripts": { "test": "node --test tests/" }
+}

@@ -1,22 +1,142 @@
-/* The lot map: draws the courtyard, bays, routes and explored cells as SVG. */
-let LOTBASE={};
-function lotBase(){if(LOTBASE[S.lang])return LOTBASE[S.lang];const tr=mulberry(5);let s='';
- for(let x=4;x<960;x+=22){if(x>440&&x<530)continue;const deep=x>=625&&x<955,y=deep?26+tr()*22:6+tr()*10+drop(x);if(drop(x)>16)s+=`<circle cx="${x+tr()*8}" cy="${4+tr()*drop(x)*.6}" r="${13+tr()*7}" fill="${tr()<.5?'#2e6638':'#3b7845'}"/>`;s+=`<circle cx="${x+tr()*8}" cy="${y}" r="${(deep?18:13)+tr()*7}" fill="${tr()<.5?'#2e6638':'#3b7845'}"/>`}
- s+='<path d="M10 73L465 28V0H515V28H630V73H958V294H10Z" fill="#383b40"/><path d="M10 73L465 28M515 28H630V73H958V294" fill="none" stroke="#d6d8db" stroke-width="2.5"/>';
- s+='<path d="M40 168H930M490 6V168" fill="none" stroke="rgb(255 255 255/.3)" stroke-width="2" stroke-dasharray="12 9"/>';
- s+='<path d="M0 294H1020V330H0Z" fill="#c4674c"/><path d="M0 311H1020" stroke="#a24f39" stroke-width="2"/>';
- s+='<path d="M395 294V232Q395 210 418 210H552Q575 210 575 232V294Z" fill="#c96c50" stroke="#a24f39" stroke-width="2"/><path d="M485 252L418 212M485 252L552 212M485 252L397 262M485 252L573 262M485 252V212" stroke="#a24f39" stroke-width="1.5"/>';
- s+=`<rect x="470" y="196" width="30" height="16" rx="4" fill="#ffa000"/><text x="485" y="208" text-anchor="middle" font-size="10" font-weight="800" fill="#14161a">CU</text>`;
- s+=`<text x="200" y="324" font-size="11" font-weight="700" fill="#fff" opacity=".85">${esc(t('bld'))}</text><text x="660" y="324" font-size="11" font-weight="700" fill="#fff" opacity=".85">${esc(t('bld'))}</text>`;
- s+=`<rect x="525" y="34" width="66" height="32" rx="4" fill="#336699" stroke="#fff" stroke-width="1.5"/><text x="558" y="47" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">${esc(t('in'))} ↓</text><text x="558" y="60" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">${esc(t('out'))} ↑</text>`;
- return LOTBASE[S.lang]=s}
-function lotHTML(o={}){const tm=now(),rt=o.route;let s=`<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="${esc(t('map_h'))}">`+lotBase();
- if(o.explored&&rt&&rt.closed)for(const k of rt.closed){if(rt.cells.has(k))continue;const r=Math.floor(k/GW),c=k%GW;s+=`<rect class="xp" x="${c*CS+2}" y="${r*CS+2}" width="${CS-4}" height="${CS-4}" rx="3"/>`}
- if(rt&&rt.path){const sp=SP[rt.spot],pts=rt.path.map(([r,c])=>(c*CS+10)+','+(r*CS+10));pts.push(sp.mx.toFixed(1)+','+sp.my.toFixed(1));s+=`<polyline class="rt" points="${pts.join(' ')}"/>`;const[r0,c0]=rt.path[0];s+=`<circle cx="${c0*CS+10}" cy="${r0*CS+10}" r="6" fill="#ffa000" stroke="#fff" stroke-width="2"/>`}
- for(const sp of SPOTS){const st=spotStatus(sp.id,tm),dim=o.filter&&!o.filter(sp,st.st),cls=['bay',st.st];if(dim)cls.push('dim');if(rt&&rt.spot===sp.id)cls.push('tgt');if(o.sel===sp.id)cls.push('sel');
-  const who=st.st==='o'?st.s.plate:st.st==='r'?st.r.plate:'',tip=esc(`${sp.id} · ${t('ty_'+sp.type)} · ${t('st_'+st.st)}${who?' · '+who:''}`),tag=sp.type==='vip'?'VIP':sp.type==='ev'?'EV':'';
-  let lab;if(sp.kind==='par')lab=(sp.type==='dis'?`<use href="#icDis" x="${sp.cx-26}" y="${sp.cy-7}" width="13" height="13"/>`:tag?`<text class="tg" x="${sp.cx-18}" y="${sp.cy+3.5}">${tag}</text>`:'')+`<text x="${sp.cx+(sp.type!=='reg'?8:0)}" y="${sp.cy+3.5}">${sp.id}</text>`;
-  else lab=(tag?`<text class="tg" x="${sp.cx}" y="${sp.cy-8}">${tag}</text>`:'')+`<text x="${sp.cx}" y="${sp.cy+(tag?6:3.5)}">${sp.id}</text>`;
-  if(sp.z==='A'&&sp.kind==='par')lab=`<g transform="rotate(${sp.deg-90} ${sp.cx.toFixed(1)} ${sp.cy.toFixed(1)})">${lab}</g>`;
-  s+=`<g class="${cls.join(' ')}" data-spot="${sp.id}" tabindex="0" role="button" aria-label="${tip}"><title>${tip}</title><rect x="${-sp.W/2}" y="${-sp.L/2}" width="${sp.W}" height="${sp.L}" rx="3" transform="translate(${sp.cx.toFixed(1)} ${sp.cy.toFixed(1)}) rotate(${sp.deg})"/>${lab}</g>`}
- return s+'</svg>'}
+/* The lot map: draws the courtyard, the bays (coloured by status), routes and the cells A* explored, as SVG.
+   Pure string building from the app state; the views put the result into the page. */
+
+/* ================= THE BACKGROUND (the same until the language changes) ================= */
+
+const GREENS = ['#2e6638', '#3b7845'];
+const treeFill = random => GREENS[random() < 0.5 ? 0 : 1];
+
+/* A row of tree crowns along the top wall. The seeded random makes the same "random" trees every time,
+   so the map does not shimmer when it is redrawn. The wall slopes on the left, so trees follow it. */
+function treesSVG() {
+  const random = mulberry(5);
+  let svg = '';
+  for (let x = 4; x < 960; x += 22) {
+    if (x > 440 && x < 530) continue;                       // keep the entrance gap clear
+    const deepStrip = x >= 625 && x < 955;                  // the right-hand strip is deeper
+    const y = deepStrip ? 26 + random() * 22 : 6 + random() * 10 + drop(x);
+    if (drop(x) > 16) {
+      svg += `<circle cx="${x + random() * 8}" cy="${4 + random() * drop(x) * 0.6}" r="${13 + random() * 7}" fill="${treeFill(random)}"/>`;
+    }
+    svg += `<circle cx="${x + random() * 8}" cy="${y}" r="${(deepStrip ? 18 : 13) + random() * 7}" fill="${treeFill(random)}"/>`;
+  }
+  return svg;
+}
+
+/* Asphalt, kerb lines, lane markings, the building edge and its round tower. */
+const GROUND_SVG = [
+  '<path d="M10 73L465 28V0H515V28H630V73H958V294H10Z" fill="#383b40"/>',
+  '<path d="M10 73L465 28M515 28H630V73H958V294" fill="none" stroke="#d6d8db" stroke-width="2.5"/>',
+  '<path d="M40 168H930M490 6V168" fill="none" stroke="rgb(255 255 255/.3)" stroke-width="2" stroke-dasharray="12 9"/>',
+  '<path d="M0 294H1020V330H0Z" fill="#c4674c"/><path d="M0 311H1020" stroke="#a24f39" stroke-width="2"/>',
+  '<path d="M395 294V232Q395 210 418 210H552Q575 210 575 232V294Z" fill="#c96c50" stroke="#a24f39" stroke-width="2"/>',
+  '<path d="M485 252L418 212M485 252L552 212M485 252L397 262M485 252L573 262M485 252V212" stroke="#a24f39" stroke-width="1.5"/>',
+  '<rect x="470" y="196" width="30" height="16" rx="4" fill="#ffa000"/>',
+  '<text x="485" y="208" text-anchor="middle" font-size="10" font-weight="800" fill="#14161a">CU</text>',
+].join('');
+
+/* Words on the map (translated, so this part depends on the language). */
+function captionsSVG() {
+  const building = `font-size="11" font-weight="700" fill="#fff" opacity=".85"`;
+  const gate = `text-anchor="middle" font-size="9" font-weight="800" fill="#fff"`;
+  return (
+    `<text x="200" y="324" ${building}>${esc(t('bld'))}</text><text x="660" y="324" ${building}>${esc(t('bld'))}</text>` +
+    `<rect x="525" y="34" width="66" height="32" rx="4" fill="#336699" stroke="#fff" stroke-width="1.5"/>` +
+    `<text x="558" y="47" ${gate}>${esc(t('in'))} ↓</text><text x="558" y="60" ${gate}>${esc(t('out'))} ↑</text>`
+  );
+}
+
+/* Everything behind the bays. Cached per language: it never changes otherwise. */
+const lotBaseCache = {};
+function lotBase() {
+  if (!lotBaseCache[S.lang]) lotBaseCache[S.lang] = treesSVG() + GROUND_SVG + captionsSVG();
+  return lotBaseCache[S.lang];
+}
+
+/* ================= ROUTE AND EXPLORED CELLS ================= */
+
+/* Cells the search looked at but did not use (only drawn in the AI lab). */
+function exploredHTML(route) {
+  let svg = '';
+  for (const key of route.closed) {
+    if (route.cells.has(key)) continue;
+    const r = Math.floor(key / GW), c = key % GW;
+    svg += `<rect class="xp" x="${c * CS + 2}" y="${r * CS + 2}" width="${CS - 4}" height="${CS - 4}" rx="3"/>`;
+  }
+  return svg;
+}
+
+/* The line from the entrance to the bay's front, with a dot where it starts. */
+function routeHTML(route) {
+  const bay = SP[route.spot];
+  const points = route.path.map(([r, c]) => c * CS + 10 + ',' + (r * CS + 10));
+  points.push(bay.mx.toFixed(1) + ',' + bay.my.toFixed(1));
+  const [r0, c0] = route.path[0];
+  return `<polyline class="rt" points="${points.join(' ')}"/>` +
+    `<circle cx="${c0 * CS + 10}" cy="${r0 * CS + 10}" r="6" fill="#ffa000" stroke="#fff" stroke-width="2"/>`;
+}
+
+/* ================= ONE BAY ================= */
+
+const bayTag = sp => (sp.type === 'vip' ? 'VIP' : sp.type === 'ev' ? 'EV' : '');
+
+/* The text on a bay: its id, plus a VIP / EV tag or the accessibility icon. */
+function bayLabelHTML(sp) {
+  const tag = bayTag(sp);
+  if (sp.kind !== 'par') {
+    return (tag ? `<text class="tg" x="${sp.cx}" y="${sp.cy - 8}">${tag}</text>` : '') +
+      `<text x="${sp.cx}" y="${sp.cy + (tag ? 6 : 3.5)}">${sp.id}</text>`;
+  }
+  const badge =
+    sp.type === 'dis' ? `<use href="#icDis" x="${sp.cx - 26}" y="${sp.cy - 7}" width="13" height="13"/>`
+    : tag ? `<text class="tg" x="${sp.cx - 18}" y="${sp.cy + 3.5}">${tag}</text>` : '';
+  const label = badge + `<text x="${sp.cx + (sp.type !== 'reg' ? 8 : 0)}" y="${sp.cy + 3.5}">${sp.id}</text>`;
+  // Parallel bays on the sloped wall are drawn rotated, so their text is turned back upright.
+  return sp.z === 'A'
+    ? `<g transform="rotate(${sp.deg - 90} ${sp.cx.toFixed(1)} ${sp.cy.toFixed(1)})">${label}</g>`
+    : label;
+}
+
+/* Hover/screen-reader text. Plates are shown only to admins; users only learn which bay is theirs. */
+function bayTip(sp, status, mine) {
+  const record = status.st === 'o' ? status.s : status.st === 'r' ? status.r : null;
+  const who = ROLE === 'admin' && record ? ' · ' + record.plate : '';
+  return `${sp.id} · ${t('ty_' + sp.type)} · ${t('st_' + status.st)}${who}${mine ? ' · ' + t('mine_tip') : ''}`;
+}
+
+function bayHTML(sp, o, route) {
+  const status = spotStatus(sp.id, o.at);
+  const pickable = !o.pick || o.pick.has(sp.id);
+  const dim = (o.filter && !o.filter(sp, status.st)) || !pickable;
+  const record = status.st === 'o' ? status.s : status.st === 'r' ? status.r : null;
+  const mine = ROLE === 'user' && !!record && Access.ownsReservation(ME, record);
+
+  const classes = ['bay', status.st];
+  if (o.pick && pickable) classes.push('pick');
+  if (dim) classes.push('dim');
+  if (route && route.spot === sp.id) classes.push('tgt');
+  if (o.sel === sp.id) classes.push('sel');
+  if (mine) classes.push('mine');
+
+  // In a picking map only the pickable bays are buttons; elsewhere every bay opens its details.
+  const action = o.pick
+    ? pickable ? `data-pick="${sp.id}" tabindex="0" role="button"` : 'role="img"'
+    : `data-spot="${sp.id}" tabindex="0" role="button"`;
+  const tip = esc(bayTip(sp, status, mine));
+  const shape = `<rect x="${-sp.W / 2}" y="${-sp.L / 2}" width="${sp.W}" height="${sp.L}" rx="3"` +
+    ` transform="translate(${sp.cx.toFixed(1)} ${sp.cy.toFixed(1)}) rotate(${sp.deg})"/>`;
+  return `<g class="${classes.join(' ')}" ${action} aria-label="${tip}"><title>${tip}</title>${shape}${bayLabelHTML(sp)}</g>`;
+}
+
+/* ================= THE WHOLE MAP ================= */
+
+/* Options `o`: at (a later time), route, explored (draw the search area), sel (selected bay),
+   filter(sp, status) (dim others), pick (Set of bays that can be clicked in the booking dialog). */
+function lotHTML(o = {}) {
+  const route = o.route;
+  let svg = `<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="${esc(t('map_h'))}">` + lotBase();
+  if (o.explored && route && route.closed) svg += exploredHTML(route);
+  if (route && route.path) svg += routeHTML(route);
+  for (const sp of SPOTS) svg += bayHTML(sp, o, route);
+  return svg + '</svg>';
+}

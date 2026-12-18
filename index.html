@@ -19,43 +19,90 @@
 <link rel="stylesheet" href="css/views/tariffs.css">
 <link rel="stylesheet" href="css/views/assistant.css">
 <link rel="stylesheet" href="css/views/ai-lab.css">
+<link rel="stylesheet" href="css/views/login.css">
+<link rel="stylesheet" href="css/views/booking.css">
+<link rel="stylesheet" href="css/views/timetravel.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="icDis" viewBox="0 0 16 16"><circle cx="8" cy="2.4" r="1.8" fill="currentColor"/><path d="M6.8 5h2.4v3.6h3.4l1.6 4.4-1.6.6-1.2-3.2H6.8z" fill="currentColor"/><path d="M5.2 7.2a4.4 4.4 0 1 0 6.2 6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol></svg>
-<div class="app">
+<section class="login" id="login" hidden aria-labelledby="loginH">
+ <div class="lbox">
+  <div class="ltop"><span class="psign">P</span><b data-i18n="brand">CU Parking</b>
+   <div class="seg" role="group" data-i18n-aria="auth_lang" aria-label="Language"><button data-llang="ka" type="button">GEO</button><button data-llang="en" type="button">ENG</button></div></div>
+  <h1 id="loginH" data-i18n="auth_title">Sign in</h1>
+  <form id="emailForm" class="form" novalidate>
+   <p class="sub" data-i18n="auth_sub">Use your university email. We will send you a one-time code.</p>
+   <label><span data-i18n="auth_email">University email</span><input id="lgEmail" type="email" name="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="name@cu.edu.ge"></label>
+   <label class="chk"><input type="checkbox" id="lgRemember" checked><span data-i18n="auth_remember">Remember this device for 30 days</span></label>
+   <p class="lerr" id="emailErr" role="alert"></p>
+   <button class="btn pri" type="submit" data-i18n="auth_send">Send code</button>
+   <button class="linkbtn" type="button" id="toAdmin" data-i18n="auth_admin_link">Administrator sign in</button>
+  </form>
+  <form id="adminForm" class="form" novalidate hidden>
+   <h2 data-i18n="auth_admin_title">Administrator sign in</h2>
+   <label><span data-i18n="auth_username">Username</span><input id="lgAdmin" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="128" required></label>
+   <label><span data-i18n="auth_password">Password</span><input id="lgPass" name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+   <p class="lerr" id="adminErr" role="alert"></p>
+   <button class="btn pri" type="submit" data-i18n="auth_admin_signin">Sign in as administrator</button>
+   <button class="linkbtn" type="button" id="toUser" data-i18n="auth_back_user">Back to student / staff sign in</button>
+  </form>
+  <form id="codeForm" class="form" novalidate hidden>
+   <h2 data-i18n="auth_code_title">Enter the code</h2>
+   <p class="sub" id="codeSent"></p>
+   <label><span data-i18n="auth_code">Code</span><input id="lgCode" class="codein" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="4" pattern="[0-9]*" required placeholder="••••"></label>
+   <p class="lerr" id="codeErr" role="alert"></p>
+   <button class="btn pri" type="submit" data-i18n="auth_verify">Verify and continue</button>
+   <div class="acts"><button class="btn sm" type="button" id="resendBtn" data-i18n="auth_resend">Send again</button><button class="btn sm" type="button" id="changeBtn" data-i18n="auth_change">Use a different email</button></div>
+  </form>
+ </div>
+</section>
+<div class="app" id="app" hidden>
 <header class="top" id="top">
  <a class="brand" href="#dashboard"><span class="psign">P</span><span><b data-i18n="brand">CU Parking</b><small data-i18n="brand_sub">Caucasus University · working prototype</small></span></a>
- <div class="clock"><span class="tag sim" data-i18n="sim_clock">Simulated clock</span><b id="clk">--:--</b><small id="clkd"></small><button class="btn sm" data-clock="15">+15′</button><button class="btn sm" data-clock="60">+1h</button></div>
- <div class="tools"><div class="seg" role="group" aria-label="Language"><button data-lang="ka" type="button">GEO</button><button data-lang="en" type="button">ENG</button></div>
- <button class="btn sm" id="themeBtn" type="button"><svg id="themeIc" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span id="themeLbl">Dark</span></button></div>
+ <button class="clock" id="clockBtn" type="button" aria-haspopup="dialog"><span class="tag sim" data-i18n="sim_clock">Simulated clock</span><b id="clk">--:--</b><small id="clkd"></small><span class="ahead" id="clkAhead" hidden></span></button>
+ <div class="tools">
+  <div class="seg" role="group" data-i18n-aria="auth_lang" aria-label="Language"><button data-lang="ka" type="button">GEO</button><button data-lang="en" type="button">ENG</button></div>
+  <button class="iconbtn" id="themeBtn" type="button" data-i18n-aria="theme_toggle" aria-label="Switch theme"><svg id="themeIc" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="sr" id="themeLbl">Dark</span></button>
+  <div class="acct" id="who" hidden>
+   <button class="acctbtn" id="acctBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="acctMenu">
+    <span class="avatar" id="whoAvatar" aria-hidden="true">?</span><span class="acctname" id="whoName"></span><span class="tag" id="whoRole" hidden data-i18n="auth_role_admin">Admin</span>
+    <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+   <div class="acctmenu" id="acctMenu" role="menu" hidden>
+    <div class="acctinfo"><span class="avatar big" id="whoAvatar2" aria-hidden="true">?</span><div><b id="whoFull"></b><small id="whoId"></small><small id="whoRoleText"></small></div></div>
+    <button class="btn sm" id="logoutBtn" type="button" role="menuitem" data-i18n="auth_signout">Sign out</button>
+   </div>
+  </div>
+ </div>
 </header>
 <nav class="side" id="nav">
  <a href="#dashboard" data-v="dashboard" data-i18n="nav_dashboard">Dashboard</a>
  <a href="#lot" data-v="lot" data-i18n="nav_lot">Parking spots</a>
  <a href="#reservations" data-v="reservations" data-i18n="nav_reservations">Reservations</a>
- <a href="#gate" data-v="gate" data-i18n="nav_gate">Entry / exit</a>
- <a href="#tariffs" data-v="tariffs" data-i18n="nav_tariffs">Tariffs</a>
- <a href="#assistant" data-v="assistant" data-i18n="nav_assistant">Assistant</a>
- <a href="#ai" data-v="ai" data-i18n="nav_ai">AI lab</a>
- <div class="navfoot"><p data-i18n="saved_local">Demo data is kept in this browser only.</p><button class="btn sm" id="resetBtn" type="button" data-i18n="reset">Reset demo data</button></div>
+ <a href="#gate" data-v="gate" data-admin hidden data-i18n="nav_gate">Entry / exit</a>
+ <a href="#tariffs" data-v="tariffs" data-admin hidden data-i18n="nav_tariffs">Tariffs</a>
+ <a href="#ai" data-v="ai" data-admin hidden data-i18n="nav_ai">AI lab</a>
+ <a href="#admin" data-v="admin" data-admin hidden data-i18n="nav_admin">Administration</a>
+ <div class="navfoot"><p data-i18n="saved_local">Demo data is kept in this browser only.</p></div>
 </nav>
 <main id="main">
 
 <section class="view" id="v-dashboard">
  <div class="vh"><div><h1 id="dashH">Lot status</h1><p class="sub" id="dashSub"></p></div>
-  <div class="acts"><button class="btn" id="simBtn" type="button"><span data-i18n="sim_traffic">Simulate 30 min of traffic</span></button><span class="tag sim" data-i18n="simulated">Simulated</span></div></div>
+</div>
+ <div class="timebar" id="timebar" data-admin hidden></div>
+ <div class="notices"></div>
+ <div class="quick" id="quickDash" data-user hidden><div><b data-i18n="bk_quick_h">Reserve a spot now</b><small class="quicknote"></small></div><button class="btn pri big" type="button" data-bookopen data-i18n="bk_quick_btn">Reserve now</button></div>
  <div class="kpis" id="kpis"></div>
  <div class="card"><div class="ch"><h2 data-i18n="map_h">Live lot map</h2><div class="legend lg"></div></div><div class="lotwrap"><div class="lot" id="map-dash"></div></div></div>
- <div class="card cond"><b data-i18n="cond_h">Conditions today</b><label><span data-i18n="weather">Weather</span><select id="wSel"></select></label><label class="chk"><input type="checkbox" id="examChk"><span data-i18n="exam_day">Exam day</span></label><span class="note" style="margin:0" data-i18n="cond_note">These feed the forecast and the arrival probabilities.</span></div>
- <div class="grid g3">
+ <div class="grid g2">
   <div class="card"><div class="ch"><h2 data-i18n="fc_h">Occupancy forecast</h2><span class="tag ai" data-i18n="ai_ml">Machine learning</span></div><div class="fig"><svg id="ch-dash"></svg></div><p class="note" id="fcNote"></p></div>
-  <div class="card"><div class="ch"><h2 data-i18n="upc_h">Next arrivals</h2><span class="tag ai" data-i18n="ai_unc">Uncertainty</span></div><div class="upc" id="upc"></div></div>
-  <div class="card"><div class="ch"><h2 data-i18n="ev_h">Activity log</h2></div><ol class="evs" id="evs"></ol></div>
- </div>
+  <div class="card"><div class="ch"><h2 id="upcH">Next arrivals</h2><span class="tag ai" id="upcTag" data-admin hidden data-i18n="ai_unc">Uncertainty</span></div><div class="upc" id="upc"></div></div> </div>
 </section>
 
 <section class="view" id="v-lot">
  <div class="vh"><div><h1 data-i18n="lot_h">Parking spots</h1><p class="sub" data-i18n="lot_sub">Click any bay to see who is there, what is booked and the route to it.</p></div></div>
+ <div class="viewat"><span class="tag" data-i18n="pk_show_at">Show the lot at</span><div class="seg" id="viewAt" role="group"></div>
+  <label class="inl"><span data-i18n="pk_pick_time">Pick a time</span><input type="datetime-local" id="viewAtIn"></label><p class="note" id="viewAtNote" role="status"></p></div>
  <div class="filters"><label><span data-i18n="f_type">Spot type</span><select id="fType"></select></label><label><span data-i18n="f_status">Status</span><select id="fSt"></select></label></div>
  <div class="card"><div class="lotwrap"><div class="lot" id="map-lot"></div></div><div class="legend lg" style="margin-top:12px"></div><p class="note" data-i18n="lot_layout">Layout follows the courtyard lot.</p></div>
  <div class="grid g2"><div class="card" id="spotInfo"></div><div class="card"><h2 data-i18n="types_h">Free spots by type</h2><div class="bars" id="typeStats" style="margin-top:14px"></div></div></div>
@@ -64,20 +111,23 @@
 <section class="view" id="v-reservations">
  <div class="vh"><div><h1 data-i18n="res_h">Reservations</h1><p class="sub" data-i18n="res_sub">Book a spot ahead of time. The knowledge base picks allowed spot types, the Bayesian network predicts late arrival, and the optimizer rearranges bookings.</p></div></div>
  <div class="grid g2">
-  <form class="card form" id="resForm" autocomplete="off">
+  <div class="notices"></div>
+  <div class="quick" id="quickRes" data-user hidden><div><b data-i18n="bk_quick_h">Reserve a spot now</b><small class="quicknote"></small></div><button class="btn pri big" type="button" data-bookopen data-i18n="bk_quick_btn">Reserve now</button></div>
+  <form class="card form" id="resForm" autocomplete="off" novalidate>
    <h2 data-i18n="new_res">New reservation</h2>
    <label><span data-i18n="plate">Plate number</span><input id="rfPlate" list="plates" required placeholder="AB-123-CD" maxlength="10"></label>
-   <div class="row2"><label><span data-i18n="role">Role</span><select id="rfRole"></select></label><label><span data-i18n="needs">Spot need</span><select id="rfNeeds"></select></label></div>
-   <div class="row3"><label><span data-i18n="date">Date</span><select id="rfDay"></select></label><label><span data-i18n="start">Start</span><input type="time" id="rfTime" step="900" required></label><label><span data-i18n="hours">Hours</span><input type="number" id="rfDur" min="0.5" max="12" step="0.5" value="2" required></label></div>
+   <div class="row2"><label id="rfRoleWrap" data-admin hidden><span data-i18n="role">Role</span><select id="rfRole"></select></label><label data-admin hidden><span data-i18n="needs">Spot need</span><select id="rfNeeds"></select></label></div>
+   <div class="row3"><label><span data-i18n="date">Date</span><select id="rfDay"></select></label><label><span data-i18n="start">Start</span><input type="time" id="rfTime" required></label><label><span data-i18n="hours">Hours</span><input type="number" id="rfDur" min="0.5" max="12" step="0.5" value="2" required></label></div>
+   <p class="lerr" id="rfErr" role="alert"></p>
    <div class="pred" id="rfPred"></div>
-   <div class="acts"><button class="btn pri" type="submit" data-i18n="book">Book spot</button></div>
+   <div class="acts"><button class="btn pri" type="submit" data-i18n="bk_review">Review and reserve</button></div>
   </form>
-  <div class="card"><div class="ch"><h2 data-i18n="opt_h">Spot allocation optimizer</h2><span class="tag ai" data-i18n="ai_opt">Optimization</span></div>
+  <div class="card" id="optCard" data-admin hidden><div class="ch"><h2 data-i18n="opt_h">Spot allocation optimizer</h2><span class="tag ai" data-i18n="ai_opt">Optimization</span></div>
    <p class="note" style="margin-top:0" data-i18n="opt_p">Rearranges upcoming bookings so drivers walk less, VIP and accessible bookings get the closest bays, and no two bookings overlap on one spot.</p>
    <div id="optOut"></div><div class="fig" id="optFig" style="min-height:170px"><svg id="ch-opt"></svg></div>
    <div class="acts" style="margin-top:10px"><button class="btn pri" type="button" id="optBtn" data-i18n="opt_run">Optimize allocation</button></div></div>
  </div>
- <div class="card"><div class="ch"><h2 data-i18n="res_list">Bookings</h2><div class="seg" id="resFilter"><button type="button" data-rf="up" data-i18n="rf_up">Upcoming</button><button type="button" data-rf="all" data-i18n="rf_all">All</button></div></div><div class="scroll"><table class="tbl stack" id="resTbl"></table></div></div>
+ <div class="card"><div class="ch"><h2 id="resH">Bookings</h2><div class="seg" id="resFilter"><button type="button" data-rf="up" data-i18n="rf_up">Upcoming</button><button type="button" data-rf="all" data-i18n="rf_all">All</button></div></div><div class="scroll"><table class="tbl stack" id="resTbl"></table></div></div>
  <datalist id="plates"></datalist>
 </section>
 
@@ -85,7 +135,7 @@
  <div class="vh"><div><h1 data-i18n="gate_h">Entry and exit gate</h1><p class="sub" data-i18n="gate_sub">No camera needed: upload a phone photo of a plate or generate a test plate. A neural network trained in this browser reads it.</p></div></div>
  <div class="grid g2">
   <div class="card"><div class="ch"><h2 data-i18n="cam_h">1 · Read the plate</h2><span class="tag ai" data-i18n="ai_nn">Neural network</span></div>
-   <div class="acts"><label class="btn" style="display:inline-flex"><input type="file" accept="image/*" id="upl" hidden><span data-i18n="upload">Upload photo</span></label><button class="btn" type="button" id="genPlate" data-i18n="gen_plate">Generate test plate</button><select id="genFor" style="width:auto;flex:1;min-width:150px"></select></div>
+   <div class="acts"><label class="btn" style="display:inline-flex"><input type="file" accept="image/*" id="upl" hidden><span data-i18n="upload">Upload photo</span></label><button class="btn" type="button" id="genPlate" data-i18n="gen_plate">Generate test plate</button><select id="genFor" data-i18n-aria="gen_for" style="width:auto;flex:1;min-width:150px"></select></div>
    <div class="camwrap"><canvas id="cam" width="640" height="240"></canvas></div>
    <p class="note" data-i18n="crop_hint">Drag across the image to frame only the plate, then press Read plate.</p>
    <div class="acts" style="margin-top:10px"><button class="btn pri" type="button" id="readBtn" data-i18n="read">Read plate</button><span id="nnStat" class="note" style="margin:0"></span></div>
@@ -111,31 +161,64 @@
  </div>
 </section>
 
-<section class="view" id="v-assistant">
- <div class="vh"><div><h1 data-i18n="as_h">Parking assistant</h1><p class="sub" data-i18n="as_sub">Write in Georgian or English. It answers from live lot data and can book or cancel. The panel shows how the sentence was understood.</p></div></div>
- <div class="grid chatgrid">
-  <div class="card chat"><div class="msgs" id="msgs" aria-live="polite"></div><div class="chips" id="chips"></div><form id="chatForm" class="chatin"><input id="chatIn" autocomplete="off" aria-label="Message"><button class="btn pri" data-i18n="send">Send</button></form></div>
-  <div class="card"><div class="ch"><h2 data-i18n="nlp_h">How the message was understood</h2><span class="tag ai" data-i18n="ai_nlp">NLP</span></div><div id="nlpDbg" class="dbg"></div></div>
- </div>
-</section>
-
 <section class="view" id="v-ai">
  <div class="vh"><div><h1 data-i18n="ai_h">Seven AI methods, running in the app</h1><p class="sub" data-i18n="ai_sub">Each card says where the method is used, how it works, and has a live demo you can show at the defense.</p></div></div>
  <div class="grid g2" id="aiCards"></div>
  <div class="card"><h2 data-i18n="rs_h">Real versus simulated</h2><p class="note" data-i18n="rs_p">The assignment asks to separate imitated processes from working ones. This is the honest split.</p><div class="scroll"><table class="tbl stack" id="rsTbl" style="margin-top:10px"></table></div></div>
 </section>
 
+<!-- Administrators only (gated in js/auth/access.js and js/ui/render.js go()) -->
+<section class="view" id="v-admin">
+ <div class="vh"><div><h1 data-i18n="adm_h">Administration</h1><p class="sub" data-i18n="adm_sub">Money, the activity log and the simulation controls. Only administrators see this page.</p></div>
+  <div class="acts"><a class="btn" href="#tariffs" data-i18n="nav_tariffs">Tariffs</a></div></div>
+ <div class="kpis" id="admKpis"></div>
+ <div class="grid g2">
+  <div class="card"><div class="ch"><h2 data-i18n="ev_h">Activity log</h2></div><ol class="evs" id="evs"></ol></div>
+  <div class="card form">
+   <div class="ch"><h2 data-i18n="adm_tools">Simulation tools</h2><span class="tag sim" data-i18n="simulated">Simulated</span></div>
+   <div class="cond"><b data-i18n="cond_h">Conditions today</b><label><span data-i18n="weather">Weather</span><select id="wSel"></select></label><label class="chk"><input type="checkbox" id="examChk"><span data-i18n="exam_day">Exam day</span></label><span class="note" style="margin:0" data-i18n="cond_note">These feed the forecast and the arrival probabilities.</span></div>
+   <div class="acts"><button class="btn" id="simBtn" type="button" data-i18n="sim_traffic">Simulate 30 min of traffic</button></div>
+   <div class="acts"><span class="note" style="margin:0" data-i18n="adm_clock">Move the simulated clock</span>
+    <button class="btn sm" data-clock="-60" type="button">−1h</button><button class="btn sm" data-clock="-15" type="button">−15′</button><button class="btn sm" data-clock="15" type="button">+15′</button><button class="btn sm" data-clock="60" type="button">+1h</button>
+    <button class="btn sm" data-clockreal type="button" data-i18n="tt_back_real">Back to real time</button><button class="btn sm" id="clockBtn2" type="button" data-ttopen data-i18n="tt_more">More…</button></div>
+   <div class="acts"><button class="btn warn" id="resetBtn" type="button" data-i18n="reset">Reset demo data</button></div>
+  </div>
+ </div>
+ <div class="card"><div class="ch"><h2 data-i18n="adm_cars">Cars in the lot</h2><span class="note" style="margin:0" id="carsCount"></span></div>
+  <div class="scroll"><table class="tbl stack" id="carsTbl"></table></div></div>
+</section>
+
 </main>
 <footer class="foot"><b data-i18n="foot_l">Caucasus University · Parking management system</b><span data-i18n="foot_r">Course project prototype</span></footer>
+<button class="fab" id="assistantFab" type="button" aria-controls="assistantPanel" aria-expanded="false" data-i18n-aria="as_open" aria-label="Open assistant">
+ <svg class="ic-open" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M12 8.5v5M9.5 11h5"/></svg>
+ <svg class="ic-close" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+</button>
+<section class="apanel" id="assistantPanel" role="dialog" aria-labelledby="apTitle" hidden>
+ <header class="aphead"><span class="avatar bot" aria-hidden="true">AI</span><div><h2 id="apTitle" data-i18n="as_h">Parking assistant</h2><small data-i18n="as_short">Georgian or English · live lot data</small></div>
+  <button class="iconbtn" type="button" data-assistantclose data-i18n-aria="as_close" aria-label="Close assistant"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+ <div class="msgs" id="msgs" aria-live="polite"></div>
+ <div class="chips" id="chips"></div>
+ <form id="chatForm" class="chatin"><input id="chatIn" autocomplete="off" data-i18n-aria="chat_label" aria-label="Message"><button class="btn pri" type="submit" data-i18n="send">Send</button></form>
+ <details class="nlpcard" id="nlpCard" data-admin hidden><summary data-i18n="nlp_h">How the message was understood</summary><div id="nlpDbg" class="dbg"></div></details>
+</section>
 </div>
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" id="mbox"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <!-- Scripts load in dependency order: translations → core → AI modules → operations → UI → views → app -->
 <script src="js/i18n/translations.js"></script>
+<script src="js/auth/kit.js"></script>
+<script src="js/auth/sha256.js"></script>
+<script src="js/auth/directory.js"></script>
+<script src="js/auth/admin-seed.js"></script>
+<script src="js/auth/auth.js"></script>
+<script src="js/auth/admin-auth.js"></script>
+<script src="js/auth/access.js"></script>
 <script src="js/core/utils.js"></script>
 <script src="js/core/lot.js"></script>
 <script src="js/core/state.js"></script>
 <script src="js/core/tariff.js"></script>
+<script src="js/core/schedule.js"></script>
 <script src="js/ai/search.js"></script>
 <script src="js/ai/knowledge.js"></script>
 <script src="js/ai/uncertainty.js"></script>
@@ -145,6 +228,7 @@
 <script src="js/ai/nlp.js"></script>
 <script src="js/core/operations.js"></script>
 <script src="js/core/seed.js"></script>
+<script src="js/core/booking.js"></script>
 <script src="js/ui/helpers.js"></script>
 <script src="js/ui/chart.js"></script>
 <script src="js/ui/map.js"></script>
@@ -152,10 +236,15 @@
 <script src="js/views/dashboard.js"></script>
 <script src="js/views/lot.js"></script>
 <script src="js/views/reservations.js"></script>
+<script src="js/views/camera.js"></script>
 <script src="js/views/gate.js"></script>
 <script src="js/views/tariffs.js"></script>
 <script src="js/views/assistant.js"></script>
 <script src="js/views/ai-lab.js"></script>
+<script src="js/views/admin.js"></script>
+<script src="js/views/booking.js"></script>
+<script src="js/views/timetravel.js"></script>
+<script src="js/views/login.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
