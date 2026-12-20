@@ -90,9 +90,18 @@ function renderNotices() {
   const html = mine.map(n => {
     const r = S.res.find(x => x.id === n.resId);
     return `<div class="notice" role="status"><span>${t('nt_' + n.kind, { w: when(r.start), from: n.from, to: n.to, spot: n.spot })}</span>`
-      + `<button class="btn sm" type="button" data-notice="${n.id}">OK</button></div>`;
+      + `<button class="btn sm" type="button" data-notice="${n.id}">${t('ok')}</button></div>`;
   }).join('');
-  $$('.notices').forEach(el => { el.innerHTML = html; });
+  $$('.notices').forEach(el => { el.innerHTML = unreadBannerHTML() + html; });
+}
+
+/* "You have N new messages" with a link, for a driver (replies and reminders) and for staff (driver messages). */
+function unreadBannerHTML() {
+  const side = ROLE === 'admin' ? 'admin' : 'user';
+  const n = Messages.unread(Access.visibleMessages(ROLE, ME, S.msgs), side);
+  if (!n) return '';
+  return `<div class="notice" role="status"><span>${t(ROLE === 'admin' ? 'nt_unread_admin' : 'nt_unread', { n })}</span>` +
+    `<a class="btn sm" href="#messages">${t('nt_open')}</a></div>`;
 }
 
 /* ================= THE MAP: RESERVE A BAY ================= */
@@ -117,8 +126,8 @@ function openBooking({ base = bookingBase(), start = null, hours = 2, spot = nul
   if (!base || !base.plate) { toast(t('err_bad_plate')); location.hash = 'reservations'; return; }
   fillPlateList();
   Object.assign(BK, { base, startKey: start == null ? 'now' : startKey, start, hours, spot, type: 'all', stage: 'review', res: null });
+  showModal();
   renderBooking('[data-bkconfirm]');
-  $('#modal').hidden = false;
 }
 
 const chip = (attr, value, label, on) =>
@@ -131,7 +140,7 @@ function renderBooking(focus) {
   syncDropdowns();
   let target = focus && $('#mbox ' + focus);
   if (target && target.matches('select')) target = $('.dd-btn', target.closest('.dd'));
-  (target || $('#mbox button')).focus();
+  focusModal(target);
 }
 
 /* "Spot type" buttons. A type the person may not book stays visible but locked, with the reason. */

@@ -30,7 +30,6 @@ const ICON_DIS =
   '<svg width="9" height="9" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
   '<circle cx="8" cy="2.4" r="1.8"/><path d="M6.8 5h2.4v3.6h3.4l1.6 4.4-1.6.6-1.2-3.2H6.8z"/>' +
   '<path d="M5.2 7.2a4.4 4.4 0 1 0 6.2 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
-const tagOf = ty => (ty === 'vip' ? 'VIP' : ty === 'ev' ? 'EV' : ty === 'dis' ? ICON_DIS : '');
 const legendHTML = () =>
   `<span><i class="sw f"></i>${t('st_f')}</span><span><i class="sw r"></i>${t('st_r')}</span>` +
   `<span><i class="sw o"></i>${t('st_o')}</span><span><i class="sw p"></i>${t('lg_route')}</span>` +
@@ -96,18 +95,70 @@ function toast(msg) {
   clearTimeout(toast.h);
   toast.h = setTimeout(() => e.classList.remove('on'), 2800);
 }
+/* ================= WAITING ================= */
+
+/* Grey shimmering bars that hold the place of a result still being worked out (see .skel in components.css).
+   `label` is what a screen reader announces; `shapes` is one class per bar ('' = a normal line). */
+const skeletonHTML = (label, shapes = ['tall', '', 'short']) =>
+  `<div class="skels" role="status" aria-label="${esc(label)}">` +
+  shapes.map(shape => `<span class="skel ${shape}"></span>`).join('') + '</div>';
+
+/* Switch a control off and say why in a tooltip (a greyed-out button with no reason is a puzzle). */
+function setDisabled(el, off, reasonKey) {
+  el.disabled = off;
+  if (off) el.title = t(reasonKey);
+  else el.removeAttribute('title');
+}
+
+/* Let the browser paint (so a skeleton shows) before a long synchronous job starts. */
+const nextPaint = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
+/* ================= THE DIALOG ================= */
+
+/* Keyboard rules for the dialog: focus moves into it when it opens, Tab stays inside it, and focus goes back to
+   the control that opened it when it closes (otherwise a keyboard user is dropped at the top of the page). */
+let MODAL_OPENER = null;
+const FOCUSABLE = 'button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),.dd-btn:not([disabled])';
+const isShown = el => el.offsetParent !== null;
+
+/* Show the dialog box. Call before filling it, so the opener is the control that was focused. */
+function showModal() {
+  if ($('#modal').hidden) MODAL_OPENER = document.activeElement;
+  $('#modal').hidden = false;
+}
+
+/* Name the dialog after its heading (for screen readers) and focus `target`, else its first button. */
+function focusModal(target) {
+  const heading = $('#mbox h2');
+  if (heading) {
+    heading.id = 'mboxH';
+    $('#mbox').setAttribute('aria-labelledby', 'mboxH');
+  }
+  (target || $('#mbox button') || $('#mbox')).focus();
+}
+
 function modal(html) {
   $('#mbox').classList.remove('wide');
   $('#mbox').dataset.kind = '';
+  showModal();
   $('#mbox').innerHTML = html;
-  $('#modal').hidden = false;
-  const b = $('#mbox button');
-  b && b.focus();
+  focusModal();
 }
 function closeModal() {
   $('#modal').hidden = true;
   $('#mbox').classList.remove('wide');
   $('#mbox').dataset.kind = '';
+  if (MODAL_OPENER && MODAL_OPENER.isConnected) MODAL_OPENER.focus();
+  MODAL_OPENER = null;
+}
+
+/* Tab / Shift+Tab wrap around inside the open dialog. */
+function trapModalFocus(e) {
+  const items = $$(FOCUSABLE, $('#mbox')).filter(isShown);
+  if (!items.length) return;
+  const first = items[0], last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
 const hourNow = () => {
   const d = new Date(now());

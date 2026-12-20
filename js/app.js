@@ -25,6 +25,7 @@ function appClick(btn) {
   } else if (btn.id === 'themeBtn') toggleTheme();
   else if (btn.id === 'acctBtn') setAccountMenu(!accountMenuOpen());
   else if (d.close != null) closeModal();
+  else if (d.skipmain != null) $('#main').focus();
   else return false;
   return true;
 }
@@ -32,7 +33,7 @@ function appClick(btn) {
 /* In order. Each takes the clicked control and returns true if it handled it. */
 const CLICK_HANDLERS = [
   bookingClick, timeClick, appClick, adminClick, lotClick, reservationClick,
-  gateClick, chatClick, tariffClick, aiClick,
+  gateClick, chatClick, tariffClick, aiClick, opsClick, messagesClick,
 ];
 
 function onClick(ev) {
@@ -58,6 +59,7 @@ function closeOneLayer() {
 
 function onKeydown(e) {
   if (e.key === 'Escape') closeOneLayer();
+  if (e.key === 'Tab' && !$('#modal').hidden) trapModalFocus(e);
   // Bays on the map are focusable SVG groups: Enter or Space presses them like a button.
   const bay = e.target.closest && e.target.closest('g[data-spot],g[data-pick],g[data-aispot]');
   if (bay && (e.key === 'Enter' || e.key === ' ')) {
@@ -66,7 +68,19 @@ function onKeydown(e) {
   }
 }
 
+/* Live updates: when another tab (say the driver's, while staff have the inbox open) saves new data, take it
+   over and redraw. A toast tells you when it brought new messages. */
+function onStorage(e) {
+  if (e.key !== KEY || !e.newValue || !ROLE) return;
+  const unreadBefore = Messages.unread(Access.visibleMessages(ROLE, ME, S.msgs), ROLE === 'admin' ? 'admin' : 'user');
+  if (!adoptSaved(e.newValue)) return;
+  draw();
+  const unreadAfter = Messages.unread(Access.visibleMessages(ROLE, ME, S.msgs), ROLE === 'admin' ? 'admin' : 'user');
+  if (unreadAfter > unreadBefore && VIEW !== 'messages') toast(t('msg_new'));
+}
+
 function bind() {
+  window.addEventListener('storage', onStorage);
   window.addEventListener('hashchange', go);
   document.addEventListener('click', onClick);
   document.addEventListener('keydown', onKeydown);
@@ -76,7 +90,8 @@ function bind() {
   bindReservationForm();
   bindGate();
   bindTariffs();
-  bindAdmin();
+  bindConditions();
+  bindMessages();
   bindChat();
   bindAiLab();
   bindBooking();
@@ -111,7 +126,7 @@ function startApp() {
     const m = new Date(now()).getMinutes();
     if (m !== renderTop.m) {
       renderTop.m = m;
-      if (VIEW === 'dashboard' || VIEW === 'lot') render();
+      if (VIEW === 'dashboard' || VIEW === 'lot' || VIEW === 'ops') render();
       else renderTop();
     }
   }, 5000);

@@ -13,10 +13,11 @@
 
   /* Screens every signed-in person may open. (The assistant is not a screen: it is a floating panel
      available to everyone, opened from the button at the bottom right.) */
-  const PUBLIC_VIEWS = Object.freeze(['dashboard', 'lot', 'reservations']);
+  const PUBLIC_VIEWS = Object.freeze(['dashboard', 'lot', 'reservations', 'messages']);
 
-  /* Screens only an administrator may open: money, the gate console, the AI internals, administration. */
-  const ADMIN_VIEWS = Object.freeze(['admin', 'tariffs', 'gate', 'ai']);
+  /* Screens only an administrator may open: the control room, money, the gate console, the AI internals,
+     administration. (The messages screen is public: a driver sees their own conversation, staff see all.) */
+  const ADMIN_VIEWS = Object.freeze(['ops', 'admin', 'tariffs', 'gate', 'ai']);
 
   /* ---------- actions ---------- */
 
@@ -28,6 +29,7 @@
     'conditions',  // set weather / exam day
     'optimize',    // re-arrange everyone's bookings
     'gate',        // register entries/exits, read plates, take payment
+    'respond',     // answer drivers, ask a driver to move, release a booking early
     'reset',       // wipe and regenerate the demo data
   ]);
 
@@ -36,7 +38,8 @@
      only defence. A new admin-only control must be listed here (a test checks the table). */
   const ADMIN_CONTROLS = Object.freeze({
     optimize: { ids: ['optBtn'],                                   data: ['runopt'] },
-    gate:     { ids: ['inBtn', 'outBtn', 'readBtn', 'genPlate'],   data: ['confirm', 'pay', 'dopay'] },
+    gate:     { ids: ['inBtn', 'outBtn', 'readBtn', 'genPlate'],   data: ['confirm', 'pay', 'dopay', 'togateexit', 'checkin'] },
+    respond:  { ids: [],                                           data: ['askmove', 'release', 'quickreply', 'openthread'] },
     clock:    { ids: ['simChip'],                                  data: ['clock', 'clockreal', 'clockgo'] },
     simulate: { ids: ['simBtn'],                                   data: [] },
     reset:    { ids: ['resetBtn'],                                 data: ['doreset'] },
@@ -100,13 +103,24 @@
     return !owner || owner.email === person.email;
   }
 
+  /* Changing a booking (cancel, extend) is allowed on the same terms: your own, or any for an admin. */
+  const canChange = canCancel;
+
+  /* The messages `role` may read: all for staff, only the driver's own thread for a user (a thread is named by
+     the driver's e-mail), none otherwise. */
+  function visibleMessages(role, person, list) {
+    if (isAdmin(role)) return list.slice();
+    if (role === 'user' && person && typeof person.email === 'string') return list.filter(m => m.thread === person.email);
+    return [];
+  }
+
   /* "Where is my car?": users may look up only their own cars; admins any. */
   const canLocateCar = (role, person, plate) => isAdmin(role) || (role === 'user' && platesOf(person).includes(plate));
 
   const api = {
     ROLES, PUBLIC_VIEWS, ADMIN_VIEWS, ADMIN_ACTIONS,
     canView, canDo, viewsFor, adminActionFor,
-    ownsReservation, visibleReservations, canCancel, canBookPlate, canLocateCar,
+    ownsReservation, visibleReservations, canCancel, canChange, visibleMessages, canBookPlate, canLocateCar,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Access = api;

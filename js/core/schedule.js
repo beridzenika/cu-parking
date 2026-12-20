@@ -32,6 +32,16 @@
   /* Has this person reached the cap? `list` is their bookings. */
   const limitReached = (list, nowMs) => list.filter(r => r.status === 'booked' && r.end > nowMs).length >= MAX_ACTIVE;
 
+  /* Why booking `res` cannot run until `newEnd`: 'taken' when another booking on the same bay starts too soon
+     after it, 'conflict' when the same car has another booking in the extra time, else null. */
+  function extensionProblem(res, newEnd, list) {
+    const extra = { start: res.end, end: newEnd };
+    const others = list.filter(r => r.id !== res.id && isLive(r));
+    if (others.some(r => r.spot === res.spot && overlaps(extra, r, BUFFER))) return 'taken';
+    if (others.some(r => r.plate === res.plate && overlaps(extra, r, 0))) return 'conflict';
+    return null;
+  }
+
   /* ---------- overstays ---------- */
 
   /* The stay that belongs to a booking: by booking id, else the same car marked as arrived. */
@@ -96,7 +106,7 @@
 
   const api = {
     BUFFER, LEAD, INSIDE_LEAD, MAX_ACTIVE,
-    overlaps, conflictFor, carInsideBlocks, limitReached,
+    overlaps, conflictFor, carInsideBlocks, limitReached, extensionProblem,
     overstayers, blockedBookings, noShowDue, noShowUndo,
     statusAt, shiftOffset, offsetForTarget,
   };

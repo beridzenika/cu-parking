@@ -69,6 +69,10 @@ function nlpDbgHTML(n) {
 const defaultPlate = e => {
   if (!e.plate && ROLE === 'user' && ME.plates.length === 1) e.plate = ME.plates[0];
 };
+/* A button in a chat answer that opens the messages screen. */
+const openMessagesButton = l =>
+  ` <button class="btn sm" type="button" data-gomessages>${tl(l, 'open_messages')}</button>`;
+
 const ACT = {
   avail(e, l) {
     const tm = now(),
@@ -150,7 +154,8 @@ const ACT = {
     if (e.time) {
       let day = e.day ?? (e.time.h < new Date(tm).getHours() ? 1 : 0);
       const ms = dayStart(tm) + day * DAY + e.time.h * HOUR,
-        v = knn({ dow: new Date(ms).getDay(), h: e.time.h, rain: S.weather !== 'sunny' });
+        c = conditionsAt(ms),
+        v = knn({ dow: new Date(ms).getDay(), h: e.time.h, rain: isRainy(c), exam: !!c.exam });
       return tl(l, 'bot_fc_at', {
         w: when(ms, l),
         p: pct(v),
@@ -200,9 +205,23 @@ const ACT = {
       .filter(x => x.plate === e.plate && x.status === 'booked' && Access.canCancel(ROLE, ME, x))
       .sort((a, b) => a.start - b.start)[0];
     if (!r) return tl(l, 'bot_cancel_none', { p: e.plate });
-    r.status = 'cancelled';
-    logEv('cancel', { plate: r.plate, spot: r.spot });
+    cancelReservation(r.id);
     return tl(l, 'bot_cancel', { p: r.plate, w: when(r.start, l), s: r.spot });
+  },
+  /* "Talk to staff": the person's own words go to the administrators' inbox (a call centre by message). */
+  staff(e, l) {
+    if (ROLE === 'admin') return tl(l, 'bot_staff_admin') + openMessagesButton(l);
+    defaultPlate(e);
+    const sent = driverSays(ME, e.text, e.plate || ME.plates[0] || null);
+    if (!sent.ok) return tl(l, 'bot_staff_' + (sent.reason === 'too_many' ? 'wait' : 'bad'));
+    return tl(l, 'bot_staff_sent') + openMessagesButton(l);
+  },
+  /* "I am late": hold the booking a little longer, once, and tell staff. */
+  late(e, l) {
+    if (ROLE === 'admin') return tl(l, 'bot_staff_admin') + openMessagesButton(l);
+    defaultPlate(e);
+    const out = reportLate(ME, e.plate || ME.plates[0]);
+    return out.ok ? tl(l, 'bot_late_ok', { t: hm(out.until) }) : tl(l, 'late_err_' + out.reason);
   },
   help(e, l) {
     return tl(l, 'bot_help');
@@ -228,6 +247,7 @@ function chatHandle(text) {
     e.lang = S.pend.lang;
   } else if (!cl.known || conf < 0.35) intent = 'unknown';
   if (S.pend && intent !== S.pend.intent) S.pend = null;
+  e.text = text;   // the staff intent forwards what the person actually wrote
   const reply = ACT[intent] ? ACT[intent](e, e.lang) : tl(e.lang, 'bot_unknown');
   LASTNLP = { text, cl, e, intent };
   return reply;
@@ -249,6 +269,7 @@ function chatClick(btn) {
   if (btn.id === 'assistantFab') setAssistant(!assistantOpen());
   else if (btn.dataset.assistantclose != null) setAssistant(false);
   else if (btn.dataset.chip) sendChat(btn.dataset.chip);
+  else if (btn.dataset.gomessages != null) { setAssistant(false); location.hash = 'messages'; }
   else return false;
   return true;
 }

@@ -8,7 +8,7 @@ const AIS = {
   to: 'A4',
   kb: { role: 'student', permit: false, ev: false, res: 'none', occ: 0.75, conf: 0.95 },
   bn: { W: 'rain', S: 'morning', E: 'no', R: '' },
-  ml: { k: 7, dow: 1, rain: false },
+  ml: { k: 7, dow: 1, rain: false, exam: false },
   nlp: 'დამიჯავშნე VIP ადგილი ხვალ 10 საათზე WW-350-PL',
 };
 /* ================= CARDS ================= */
@@ -63,11 +63,11 @@ function aiBnCard() {
     ${aiLabeled(t('slot'), aiSelect('bn.S', SLOTS, b.S, x => t('slot_' + x)))}
     ${aiLabeled(t('exam_day'), aiSelect('bn.E', ['no', 'yes'], b.E, x => t(x)))}
     ${aiLabeled(t('reliab'), aiSelect('bn.R', ['', 'good', 'poor'], b.R, x => t('rel_' + (x || 'none'))))}
-    </div><div id="aiBn"></div>`;
+    </div><p class="note" style="margin:0" id="aiBnToday"></p><div id="aiBn"></div>`;
 }
 
 const aiOptCard = () =>
-  `<div data-opt-out>${$('#optOut').innerHTML}</div>
+  `<div data-opt-out>${optSummaryHTML()}</div>
    <div class="fig" style="min-height:150px"><svg id="ch-opt2"></svg></div>
    <div class="acts"><button class="btn pri" type="button" data-runopt>${t('opt_run')}</button></div>`;
 
@@ -76,7 +76,7 @@ function aiMlCard() {
   return `<div class="row2">
     <label><span>k = <b id="mlKV">${m.k}</b></span><input type="range" min="1" max="30" value="${m.k}" data-ai="ml.k"></label>
     ${aiLabeled(t('weekday'), aiSelect('ml.dow', [1, 2, 3, 4, 5, 6, 0], m.dow, x => t('dow_' + x)))}
-    </div>${aiCheckbox('ml.rain', m.rain, t('w_rain'))}
+    </div><div class="acts">${aiCheckbox('ml.rain', m.rain, t('w_rain'))}${aiCheckbox('ml.exam', m.exam, t('ml_exam'))}</div>
     <div class="fig" style="min-height:200px"><svg id="ch-ml"></svg></div><div id="aiMl"></div>
     <span class="tag sim" style="justify-self:start">${t('ml_synth')}</span>`;
 }
@@ -85,6 +85,12 @@ const aiNnCard = () =>
   `<div id="aiNnStat"></div><div class="fig" style="min-height:170px"><svg id="ch-nn"></svg></div>
    <div class="acts"><button class="btn" type="button" data-nntest>${t('nn_test')}</button>
    <button class="btn" type="button" data-nntrain>${t('nn_retrain')}</button></div><div id="aiNn"></div>`;
+
+/* Both buttons wait for the network: it can only be tested once trained, and retraining twice at once is pointless. */
+function aiNnButtons() {
+  setDisabled($('[data-nntest]'), !NN.ready, 'nn_busy');
+  setDisabled($('[data-nntrain]'), NN.training, 'nn_busy');
+}
 
 const aiNlpCard = () =>
   `<label><span>${t('nlp_try')}</span><input data-ai="nlp" value="${esc(AIS.nlp)}"></label>
@@ -183,6 +189,7 @@ function aiBn() {
     A = bnQuery('A', ev),
     T = bnQuery('T', ev),
     inv = bnQuery('T', { ...ev, A: 'late' });
+  $('#aiBnToday').textContent = t('bn_today', { w: t('w_' + S.weather), e: t(S.exam ? 'yes' : 'no') });
   const BAR_COLORS = ['var(--free)', 'var(--res)', 'var(--occ)'];
   const bar = (label, share, color) =>
     `<div><span>${label}</span><div class="pbar"><i style="width:${share * 100}%;background:${color}"></i></div><b class="num">${pct(share)}</b></div>`;
@@ -201,8 +208,8 @@ function aiMl() {
   const pred = [],
     truth = [];
   for (let h = 7; h <= 22; h++) {
-    pred.push([h, knn({ dow: m.dow, h, rain: m.rain }, m.k)]);
-    truth.push([h, synthMean(m.dow, h, m.rain)]);
+    pred.push([h, knn({ dow: m.dow, h, rain: m.rain, exam: m.exam }, m.k)]);
+    truth.push([h, synthMean(m.dow, h, m.rain, m.exam)]);
   }
   chart($('#ch-ml'), {
     x: [7, 22],
@@ -226,8 +233,13 @@ function aiMl() {
 function aiNn() {
   const s = $('#aiNnStat');
   if (!s) return;
+  aiNnButtons();
   const params = (NI * NH + NH + NH * NO + NO).toLocaleString();
-  s.innerHTML = `<div class="stats">${aiStat(t('nn_arch'), '256 → 64 → 36')}${aiStat(t('nn_params'), params)}
+  const waiting = NN.training && !NN.acc.length;     // no epoch finished yet: nothing to show but a placeholder
+  s.setAttribute('aria-busy', String(NN.training));
+  s.innerHTML = waiting
+    ? skeletonHTML(t('nn_training', { e: NN.ep, n: NN.EP }), ['', 'short'])
+    : `<div class="stats">${aiStat(t('nn_arch'), `${NI} → ${NH} → ${NO}`)}${aiStat(t('nn_params'), params)}
     ${aiStat(t('nn_samples'), NN.n || '…')}${aiStat(t('nn_epoch'), NN.ep + '/' + NN.EP)}
     ${aiStat(t('nn_val'), NN.acc.length ? pct(NN.val) : '…')}</div>`;
   const mxL = Math.max(...NN.loss, 1);

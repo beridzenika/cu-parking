@@ -34,6 +34,7 @@ function baseState() {
     res: [],
     ses: [],
     ev: [],
+    msgs: [],
     seq: 1,
     tariff: {
       bands: [
@@ -73,18 +74,51 @@ function isUsableState(saved) {
   );
 }
 
-function load() {
+/* Saved text -> a state this version can run, or null (damaged, old, or not even JSON). */
+function parseSaved(text) {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
+    const saved = JSON.parse(text);
     if (!isUsableState(saved)) return null;
     /* The simulated clock is a demo tool, not saved data: a saved offset made everyone (users too) see a
        wrong time after a reload with nothing on screen to explain it. Every start is real time. */
     saved.offset = 0;
+    if (!Array.isArray(saved.msgs)) saved.msgs = [];   // saves from before messaging existed
     return saved;
   } catch (e) {
-    return null;   // unreadable JSON or blocked storage
+    return null;   // unreadable JSON
   }
 }
+
+function load() {
+  try {
+    return parseSaved(localStorage.getItem(KEY));
+  } catch (e) {
+    return null;   // blocked storage
+  }
+}
+
+/* What belongs to this tab alone and must survive adopting another tab's data: its own clock, language, theme
+   and assistant conversation. Everything else (bookings, stays, messages, tariffs...) is shared. */
+const TAB_ONLY = ['offset', 'lang', 'theme', 'chat', 'pend', 'chatFor'];
+
+/* Another tab saved new data (a driver wrote, staff answered, a car entered): take it over, so this tab shows
+   it without a reload. Returns false (and changes nothing) when the saved text cannot be used. */
+function adoptSaved(text) {
+  const incoming = parseSaved(text);
+  if (!incoming) return false;
+  for (const key of TAB_ONLY) incoming[key] = S[key];
+  S = incoming;
+  return true;
+}
+
+/* ================= TODAY'S CONDITIONS ================= */
+
+/* Weather and exam day are what the administrator sets for TODAY (Conditions card on the dashboard). They say
+   nothing about next week, so for any other day they are unknown (null) and the models fall back on averages. */
+function conditionsAt(ms) {
+  return sameDay(ms, now()) ? { weather: S.weather, exam: !!S.exam } : { weather: null, exam: null };
+}
+const isRainy = c => c.weather != null && c.weather !== 'sunny';
 
 /* ================= ACTIVITY LOG ================= */
 

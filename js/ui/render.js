@@ -29,8 +29,11 @@ function renderTop() {
   document.documentElement.style.setProperty('--toph', $('#top').offsetHeight + 'px');
   renderClockExtras();
   renderAccount();
+  renderMsgBadge();
 }
-function render() {
+/* Redraw everything without saving: used when the data came from another tab (saving it back would only
+   make the tabs answer each other forever). */
+function draw() {
   tick();
   renderTop();
   try {
@@ -40,14 +43,27 @@ function render() {
   } catch (e) {
     console.error(e);
   }
+}
+function render() {
+  draw();
   save();
 }
+let SHOWN_VIEW = null;   // the screen drawn last, so focus moves only when the screen really changes
+
 function go() {
   const h = location.hash.slice(1);
   VIEW = Access.canView(ROLE, h) ? h : 'dashboard';
   if (h && h !== VIEW) history.replaceState(null, '', '#' + VIEW);
   if (h === 'assistant') setAssistant(true);   // the old #assistant link now opens the floating panel
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + VIEW));
-  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === VIEW));
+  $$('#nav a').forEach(a => {
+    const here = a.dataset.v === VIEW;
+    a.classList.toggle('on', here);
+    if (here) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
   render();
+  // A keyboard or screen-reader user who followed a link must land in the new screen, not stay on the link.
+  if (SHOWN_VIEW && SHOWN_VIEW !== VIEW) $('#main').focus({ preventScroll: true });
+  SHOWN_VIEW = VIEW;
 }

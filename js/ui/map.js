@@ -160,7 +160,7 @@ function bayHTML(sp, o, route) {
    walks (walking routes from walkRoute() to draw), clickAttr (the data-attribute a bay click carries; default "spot" opens the bay's details). */
 function lotHTML(o = {}) {
   const route = o.route;
-  let svg = `<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="${esc(t('map_h'))}">` + lotBase();
+  let svg = `<svg viewBox="0 0 ${VW} ${VH}" role="group" aria-label="${esc(t('map_h'))}">` + lotBase();
   if (o.explored && route && route.closed) svg += exploredHTML(route);
   if (route && route.drive) svg += routeHTML(route);
   for (const w of o.walks || []) svg += walkHTML(w);

@@ -47,6 +47,7 @@ function seed(keep) {
     park('LK-552-MM', 'reg', Math.max(d0 + 8 * HOUR, N - 3 * HOUR), 'staff');
     park('TK-208-EV', 'ev', Math.max(d0 + 8 * HOUR, N - 90 * MIN), 'student');
   }
+  const inside = plate => S.ses.find(x => x.plate === plate && !x.exit);
   const mk = (plate, start, hrs, x = {}) => {
     const v = S.veh[plate];
     const r = {
@@ -72,6 +73,13 @@ function seed(keep) {
   mk('ZX-901-QA', y + 9 * HOUR, 4, { status: 'completed', arr: -3, spot: 'C5' });
   mk('GG-104-ST', y - 2 * DAY + 12 * HOUR, 2, { status: 'completed', arr: 1, spot: 'D5' });
   mk('GG-104-ST', y + 12 * HOUR, 2, { status: 'completed', arr: -2, spot: 'D6' });
+  /* One driver is past their booked time, so the control room has an overstay to show from the first minute. */
+  const overstayer = inside('TK-208-EV');
+  if (overstayer) {
+    const booked = mk('TK-208-EV', overstayer.entry - 10 * MIN, 1, { status: 'arrived', arr: 10, spot: overstayer.spot });
+    booked.end = Math.min(booked.end, N - 20 * MIN);
+    overstayer.resId = booked.id;
+  }
   const nn = Math.round(N / (5 * MIN)) * 5 * MIN;
   for (const [p, mins, h] of [
     ['GG-104-ST', -8, 2],

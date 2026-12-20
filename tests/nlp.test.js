@@ -76,3 +76,14 @@ test('every training example is classified as its own intent (the model fits its
     return bad; })()`);
   assert.deepEqual(wrong, []);
 });
+
+/* ---------- talking to staff and being late ---------- */
+test('"talk to staff" and "I am late" are understood in both languages', () => {
+  const intent = text => app.run(`nbClassify(${JSON.stringify(text)}).ranked[0][0]`);
+  assert.equal(intent('I need to speak to a person, someone blocked my car'), 'staff');
+  assert.equal(intent('call the administrator'), 'staff');
+  assert.equal(intent('მინდა ადმინისტრატორთან დაკავშირება'), 'staff');
+  assert.equal(intent('I am running late'), 'late');
+  assert.equal(intent('I am stuck in traffic'), 'late');
+  assert.equal(intent('ცოტა დამაგვიანდება'), 'late');
+});

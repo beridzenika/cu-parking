@@ -180,11 +180,12 @@ test('both languages have the same keys, including the new strings', () => {
 });
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const src = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-test('the header clock is read-only; the admin time controls are a panel on the dashboard', () => {
+test('the header clock is read-only; the admin time controls are a panel on the Administration page', () => {
   assert.doesNotMatch(html, /id="clockBtn"/);
   const dash = html.slice(html.indexOf('id="v-dashboard"'), html.indexOf('id="v-lot"'));
-  assert.match(dash, /id="timebar"[^>]*data-admin/);
-  for (const id of ['ttIn', 'ttTime', 'ttState']) assert.match(dash, new RegExp(`id="${id}"`), id);
+  const admin = html.slice(html.indexOf('id="v-admin"'));
+  assert.doesNotMatch(dash, /id="timebar"/, 'the clock is not on the dashboard any more');
+  for (const id of ['timebar', 'ttIn', 'ttTime', 'ttState']) assert.match(admin, new RegExp(`id="${id}"`), id);
   assert.doesNotMatch(html, /data-ttopen/);
   assert.match(html.slice(html.indexOf('id="v-lot"'), html.indexOf('id="v-reservations"')), /data-viewatbar/);
   assert.match(html.slice(html.indexOf('id="v-dashboard"'), html.indexOf('id="v-lot"')), /data-viewatbar/);

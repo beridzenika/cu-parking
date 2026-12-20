@@ -78,7 +78,7 @@ function spotInfoHTML(id) {
     .sort((a, b) => a.start - b.start);
   const visible = admin ? upcoming : upcoming.filter(r => Access.ownsReservation(ME, r));
   const seeCar = session && (admin || Access.ownsReservation(ME, session));
-  const offer = ROLE === 'user' ? spotOffer(id) : { button: '', note: '' };   // "Reserve this spot" sits beside "Show route"
+  const offer = ROLE === 'user' ? spotOffer(id) : { button: '', note: '' };
   const shown = ROUTE && ROUTE.spot === id;
   const routeNote = shown
     ? `<p class="note">${t('route_note', { n: ROUTE.len - 1, e: ROUTE.explored })}${ROUTE.drive.reverse ? ' ' + t('route_rev') : ''} ${t('walk_lg')}</p>`
@@ -88,13 +88,13 @@ function spotInfoHTML(id) {
     <dl class="kv"><dt>${t('type')}</dt><dd>${typeLab(sp.type)}</dd>
     ${walkRowsHTML(id)}
     ${seeCar ? carRowsHTML(session, tm) : ''}${bookingRowsHTML(visible, admin)}</dl>
-    <div class="acts spotacts"><button class="btn" type="button" data-route="${id}">${t('show_route')}</button>${offer.button}</div>
+    ${offer.button ? `<div class="acts spotacts">${offer.button}</div>` : ''}
     ${offer.note}${routeNote}`;
 }
 
 /* ================= CLICKS AND INPUTS ================= */
 
-/* Clicks on bays and route buttons. Returns true when handled.
+/* Clicks on bays and on the assistant's "show route" button. Returns true when handled.
    Picking a bay (on any map, or from the admin cars table) also draws its route: no second click needed. */
 function lotClick(btn) {
   const d = btn.dataset;
@@ -103,9 +103,6 @@ function lotClick(btn) {
     ROUTE = routeTo(d.spot);
     if (VIEW !== 'lot') location.hash = 'lot';
     else render();
-  } else if (d.route) {
-    ROUTE = routeTo(d.route);
-    render();
   } else if (d.showroute) {
     ROUTE = routeTo(d.showroute, DOOR);
     location.hash = 'lot';

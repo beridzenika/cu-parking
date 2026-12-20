@@ -20,15 +20,17 @@ really run inside the page.
 3. [What each role sees](#what-each-role-sees)
 4. [The screens](#the-screens)
 5. [Booking a spot](#booking-a-spot)
+   - [A visit from start to finish](#a-visit-from-start-to-finish)
 6. [Plate reading from a photo](#plate-reading-from-a-photo)
-7. [Time controls](#time-controls)
-8. [Business rules](#business-rules)
-9. [The seven AI methods](#the-seven-ai-methods)
-10. [Tests](#tests)
-11. [Folder structure](#folder-structure)
-12. [How the scripts fit together](#how-the-scripts-fit-together)
-13. [Working on the code](#working-on-the-code)
-14. [Real versus simulated](#real-versus-simulated)
+7. [Using the keyboard, loading and disabled controls](#using-the-keyboard-loading-and-disabled-controls)
+8. [Time controls](#time-controls)
+9. [Business rules](#business-rules)
+10. [The seven AI methods](#the-seven-ai-methods)
+11. [Tests](#tests)
+12. [Folder structure](#folder-structure)
+13. [How the scripts fit together](#how-the-scripts-fit-together)
+14. [Working on the code](#working-on-the-code)
+15. [Real versus simulated](#real-versus-simulated)
 
 ---
 
@@ -65,8 +67,8 @@ The app is locked until you sign in. There are two separate flows.
 - An email that is not in the seeder is told it is not registered and gets no code step.
 - The code expires after 5 minutes; "send again" waits 30 seconds; 5 wrong codes lock that email for
   5 minutes (the lock survives reloads).
-- **Remember this device** (ticked by default) keeps you signed in for 30 days; unticked, only until the
-  browser closes.
+- **Remember this device** (ticked by default) keeps you signed in for 30 days; unticked, until the browser
+  closes (and 12 hours at most).
 
 ### Administrators (username + password)
 
@@ -90,12 +92,14 @@ refuses an admin-only control for anyone else, and each admin function starts wi
 
 | | Normal user (student / staff) | Administrator |
 |---|---|---|
-| **Screens** | Dashboard, Parking spots, Reservations | those three plus Entry / exit, Tariffs, AI lab, Administration |
+| **Screens** | Dashboard, Parking spots, Reservations, Messages | those plus Control room, Entry / exit, Tariffs, AI lab, Administration |
 | **Map** | each bay's status; their own car/booking outlined in yellow | plates, fees and every booking in tooltips and bay details |
 | **Bookings** | their own cars only; role and special needs fixed from the directory and the car record (no choosing VIP) | any registered car, any role/need, check-in, cancel, the optimizer |
 | **Money** | an *estimate* in the booking dialog; "paid / upcoming" in their own list | tariffs, revenue, fees of every car |
 | **Time** | can look at the map at a later time | moves the simulated clock |
-| **Assistant** | looks up / cancels only their own cars and bookings | same, plus a "how it understood you" panel |
+| **Assistant** | looks up / cancels only their own cars and bookings; "talk to staff" and "I am late" | same, plus a "how it understood you" panel |
+| **Messages** | their own conversation with staff and their reminders | every conversation; answers, quick replies |
+| **Stay longer** | +30 min / +1 h / +2 h on their own bookings, if the bay is free | any booking |
 
 A user who types `#gate`, `#ai`, `#tariffs` or `#admin` in the address bar is sent back to the dashboard.
 Each person gets their own assistant chat history, so one person cannot read another's on a shared browser.
@@ -114,13 +118,15 @@ dialog) and cancelling. Quick-question chips sit above the input.
 
 | Screen | Who | What it does |
 |---|---|---|
-| **Dashboard** | everyone | free / occupied / reserved counts, today's entries, a live lot map (with the *map at a time* bar), the occupancy forecast against what really happened, the next bookings. Users also get the one-click **Reserve now** card; admins get the **simulated time** panel. |
+| **Dashboard** | everyone | free / occupied / reserved counts, today's entries, a live lot map (with the *map at a time* bar), the occupancy forecast against what really happened, the next bookings. Users also get the one-click **Reserve now** card. Admins also get the **Conditions today** card (weather and exam day: where those inputs come from) and the **Arrival risk by time of day** table. |
 | **Parking spots** | everyone | the full map with filters (spot type, status), the *map at a time* bar, click a bay for its details **and its route** (drawn straight away, with the dotted walk to the building: staff and VIP use the side doors beside the tower, everyone else walks out through the car entrance and 200 m round; admins see both), and **Reserve this spot** (users). |
-| **Reservations** | everyone | the booking form (with plate reading from a photo), the list of bookings (a user's own; everyone's for an admin, with names, roles, AI predictions and check-in), and the optimizer (admin). |
+| **Reservations** | everyone | the booking form (with plate reading from a photo), the list of bookings (a user's own; everyone's for an admin, with names, roles, AI predictions and check-in) with *cancel* and *stay longer*, and the optimizer (admin). |
+| **Messages** | everyone | a driver's conversation with staff (replies and automatic reminders); for staff, the inbox of every conversation. |
+| **Control room** | admin | what is happening in the lot: every parked car with time left or time over, every booking still to arrive (on time / soon / late), today's no-shows; buttons to *ask to move*, *message*, *release the bay*, *go to the gate*. |
 | **Entry / exit** | admin | the gate console: read a plate from a photo (or generate a test photo), the rule base decides *admit / confirm / deny*, the route is drawn, exit shows the fee and takes payment. |
 | **Tariffs** | admin | hourly price by time band, role multipliers, grace period, a day-band chart and a fee calculator. |
 | **AI lab** | admin | one card per AI method: where it is used, how it works and a live demo. |
-| **Administration** | admin | revenue today, the activity log, **every car in the lot** (bay, plate, driver, since when, fee so far), weather / exam-day conditions, simulate 30 min of traffic, reset demo data. |
+| **Administration** | admin | revenue today, the **simulated clock**, simulate 30 min of traffic, the activity log, reset demo data. |
 
 ## Booking a spot
 
@@ -141,6 +147,33 @@ suggested bay and the price, and for admins the AI's lateness prediction), and t
 
 **Start times** are lists in quarter hours. Times that have already passed stay in the list but are
 **disabled**, so they cannot be chosen. The start list on the form also has **Now**, which follows the clock.
+
+### A visit from start to finish
+
+Staff (the administrator) run the gate; drivers never press anything at the barrier.
+
+1. **Book** (user or admin). The bay is held from 30 min before the start until the end.
+2. **Arrive.** The operator opens **Entry / exit**, reads the plate from a photo (or types it) and presses
+   *Register entry*. The rule base compares the arrival with the booked time (early / on time / late), uses the
+   booked bay if it is free (otherwise another allowed one), draws the route, and the booking becomes *arrived*.
+   An entry is accepted from 3 hours before the start until the booking ends.
+3. **Stay.** The control room shows the car with its time left. **15 minutes before the end** the driver gets a
+   message; **when the time is up** they get another one and the log records the overstay.
+4. **Leave.** The operator presses *Register exit*, the fee is computed from the time actually parked (so
+   overstaying costs more) and, after the simulated payment, the bay is free and the booking *completed*.
+
+What can go wrong, and what the app does:
+
+| Situation | What happens |
+|---|---|
+| The driver **does not arrive** | When the start passes, the driver gets "we are holding your bay until HH:MM". The hold is 10 to 30 min (longer when the Bayesian network expects lateness: bad weather, rush hour). Then the booking is **released automatically** (*no-show*), the driver is told, it is logged and the driver's reliability drops. Staff can also **release the bay early** in the control room. |
+| The driver is **late but tells us** | "I am running late" (Messages button, or tell the assistant): the hold grows by 15 min, **once**; staff see the message. |
+| The driver arrives **after the release** | The gate says the booking was released and treats the car as a walk-in (its bay may be someone else's now). |
+| The driver **stays too long** | Reminder at 15 min before, message at the end, red row in the control room. Staff press **Ask to move** (a message to the driver, logged). If the next booking on that bay is about to start, it is **moved to another free bay** and its owner is told (if none is free, it is flagged and retried). |
+| The driver **needs more time** | *Stay longer* (+30 min / +1 h / +2 h) on their booking: allowed only if the bay and the car are free for the extra time and the booking stays within 12 h. An overdue stay is extended from now. |
+| The driver **needs help** | They write to staff in **Messages** or tell the assistant ("I need to talk to staff"). Staff answer in free text or with a prepared sentence. There is no real telephone: this is the prototype's call centre, by message. A driver cannot flood the inbox (5 unanswered messages at most, 500 characters each). |
+| A **walk-in** has no booking | A registered driver is admitted to any free bay nobody booked for the next 3 h; an unknown guest is turned away once the lot is 90 % full. They have no deadline and are marked "walk-in" in the control room. |
+| The **optimizer** moves a booking | Its owner gets a notice with the old and the new bay. |
 
 ### Rules (`js/core/booking.js`, `js/core/schedule.js`, tested)
 
@@ -207,14 +240,35 @@ Tests: `tests/plate-shape.test.js`. Characters read with under 60 %
 confidence are highlighted and trigger gate rule R11 (a person must confirm). The count check is `plateIssue()`
 in `js/core/utils.js` (tested).
 
+## Using the keyboard, loading and disabled controls
+
+The whole app can be used without a mouse (`tests/accessibility.test.js` pins the structure):
+
+- **Tab / Shift+Tab** move through everything; the first Tab stop is a **Skip to the main content** button, and
+  opening another screen moves focus into it. The current screen is marked in the navigation (`aria-current`).
+- **Bays on every map** are focusable: Enter or Space presses them like a button.
+- **Lists** (the styled drop-downs): Enter / Space / ↓ open, ↑ ↓ move, Enter chooses, Esc closes.
+- **Dialogs** keep Tab inside, are named by their heading, close with Esc and give focus back to the control that
+  opened them. Esc closes one layer at a time: dialog, then account menu, then the assistant.
+- **Photo upload** buttons are real keyboard stops (Enter / Space opens the file chooser). The crop rectangle is
+  mouse/touch only; without it the whole photo is read, so the keyboard path is complete.
+- **Loading:** everything except two jobs is instant (data is local). Those two show a shimmering **skeleton**
+  (it stands still for people who asked for reduced motion) and are announced to screen readers: reading a
+  plate from a photo, and the neural network training in the AI lab.
+- **Disabled controls say why** in a tooltip: the plate readers and the AI lab's *Test a character* / *Retrain*
+  wait for the network, *Optimize allocation* needs two upcoming bookings, the clock's *back* steps stop at real
+  time, and a booking that breaks a rule shows the reason above its disabled *Reserve* button.
+
 ## Time controls
 
 - **Map at a time (everyone):** on the dashboard and the Parking spots screen. Shortcut chips (*Now, +1 h,
   +2 h, +4 h*) or a day (today … six days ahead) and a time. It never moves the clock; a banner says which time
   is shown, with a **Back to now** button.
-- **Simulated time (admin only):** one panel on the dashboard with −1 d / −1 h / −15′ / +15′ / +1 h / +1 d, a
-  "jump to a date and time" field, and **Back to real time**. The clock can go forward or back but **never
-  before the real current moment**; going back undoes automatic no-shows.
+- **Simulated time (admin only):** one panel on the Administration page, beside the traffic simulator, with −1 d / −1 h / −15′ / +15′ / +1 h / +1 d, a
+  "jump to a date and time" field, and **Back to real time**. It moves the whole app (bookings are released as no-shows, stays run over, reminders are
+  sent, prices follow the time of day) and a message says which of these just happened. Cars do not leave by
+  themselves: the traffic simulator does that. The clock can go forward or back but **never before the real
+  current moment**; going back undoes automatic no-shows.
 - The simulated clock is **never saved**: every reload starts at real time, so nobody is left with a wrong
   time they cannot explain.
 
@@ -229,7 +283,11 @@ in `js/core/utils.js` (tested).
   90 % occupancy**; a walk-in may not take a bay booked to start within 3 h; low reader confidence needs a human
   (R11).
 - **No-shows:** a booking whose driver has not arrived after a hold time (10–30 min, longer for a driver the
-  model expects to be late) is released automatically and logged. Going back in simulated time undoes it.
+  model expects to be late, +15 min once if they say they are late) is released automatically and logged. Going
+  back in simulated time undoes an automatic release (not one made by staff).
+- **Today's conditions:** the weather and the exam-day switch are set by the administrator **for today only**
+  (Conditions card on the dashboard). Other days are forecast as ordinary dry days, because nobody knows next
+  week's weather. Both feed the forecast and the arrival probabilities.
 - **Demo day:** `js/core/seed.js` generates today's parked cars, bookings and activity log from the same rules
   (no car arrives in the future); the traffic simulator adds arrivals and exits following a typical occupancy curve.
 
@@ -241,11 +299,11 @@ All in `js/ai/`, all running for real in the page (explained, with demos, on the
 |---|---|---|---|
 | 1 | Search: A\* vs uniform-cost | `search.js` | routes from the entrance to a bay (and how many cells each looked at). Click any bay on the lab map to route to it. The drawn line comes from `driveline.js`: one straight lane, one turn of exactly the bay's angle (90° or 45°), and a dashed reverse curve into the parallel bays A1, A2, B1, B2 |
 | 2 | Knowledge: IF–THEN rules, forward chaining | `knowledge.js` | gate decisions, allowed spot types, suggested bay |
-| 3 | Uncertainty: Bayesian network | `uncertainty.js` | chance a driver is late / does not come; how long to hold the bay |
+| 3 | Uncertainty: Bayesian network | `uncertainty.js` | chance a driver is late / does not come, by weather, time of day, exam day and the driver's record (admin dashboard: Conditions card, risk table, next arrivals); how long to hold the bay |
 | 4 | Optimization: simulated annealing | `optimization.js` | rearranging bookings so people walk less and nothing overlaps |
-| 5 | Machine learning: k-NN, train/test split | `ml.js` | occupancy forecast, "quietest time" |
+| 5 | Machine learning: k-NN, train/test split | `ml.js` | occupancy forecast for (weekday, hour, rain, **exam day**), "quietest time" |
 | 6 | Neural network: MLP trained in the browser | `neural-net.js` | reading plate characters from a photo |
-| 7 | NLP: Naive Bayes intents + entity extraction | `nlp.js` | the Georgian/English assistant |
+| 7 | NLP: Naive Bayes intents + entity extraction | `nlp.js` | the Georgian/English assistant (free spots, prices, forecast, booking, cancelling, finding a car, **talk to staff**, **I am late**) |
 
 ## Tests
 
@@ -266,8 +324,12 @@ Tests come first: a rule or bug fix starts as a failing test in `tests/`.
 | `walkline` | walking to the building: side doors for staff and VIP, the +200 m walk round for everyone else, no walking through bays or the tower |
 | `rules`, `models`, `lot`, `nlp` | the rule base, Bayesian network, forecast, route search, bay geometry, language understanding |
 | `seed`, `utils` | the generated demo day obeys the same rules; loading damaged saves; shared helpers, plate format and `plateIssue` |
+| `messages` | the message list (limits, unread, threads), reminders, ask to move, "I am late", release, extend, cancel only when booked, optimizer notices |
+| `board` | the control-room classification: inside / ending / over / walk-in, expected / soon / late, no-shows |
+| `conditions` | weather and exam day in the forecast and in the Bayesian network, today only |
 | `i18n` | English and Georgian have the same keys, and every string the code asks for exists |
 | `layout` | the HTML/CSS contract: header, floating assistant, dropdowns, responsive rules, forms |
+| `accessibility` | keyboard use (skip link, file choosers, dialog focus, map as a group), skeletons, disabled controls with a reason, every gate function checks `allow('gate')`, no unused translation key |
 | `structure` | every script is loaded, every file has a header comment, line length, no inline JS/CSS, no `eval` |
 
 The app's files are plain `<script>` globals (no modules), so `tests/helpers/load-app.js` loads them into a Node
@@ -277,7 +339,7 @@ The app's files are plain `<script>` globals (no modules), so `tests/helpers/loa
 ## Folder structure
 
 ```
-index.html                 page markup for the seven screens plus the floating assistant (no inline CSS or JS)
+index.html                 page markup for the screens plus the floating assistant (no inline CSS or JS)
 css/
   tokens.css               CU colours (#336699, #162a4f, #ffa000), fonts, light/dark themes
   base.css                 reset, typography, form controls
@@ -297,7 +359,10 @@ js/
   i18n/translations.js     every interface string in English (en) and Georgian (ka)
   core/                    logic with no page code (testable in Node)
     booking.js             booking rules, time slots, durations, what a booking costs (pure, tested)
-    schedule.js            overlaps, one-car rule, limit, overstay and clock rules (pure, tested)
+    schedule.js            overlaps, one-car rule, limit, overstay, extension and clock rules (pure, tested)
+    messages.js            driver ↔ staff messages: limits, unread counts, threads (pure, tested)
+    board.js               the control-room classification of cars and bookings (pure, tested)
+    contact.js             reminders, ask to move, "I am late", release, extend, cancel (uses the app state)
     utils.js               DOM helpers, escaping, time formatting, translations, plate format and checks
     lot.js                 geometry of the 40 bays, drivable grid, walking distances
     driveline.js           the exact line a car draws to a bay (lanes, turns, reversing into parallel bays)
@@ -314,7 +379,7 @@ js/
     map.js                 draws the courtyard lot map
     render.js              theme, language, header, routing between views
   views/                   one file per screen; each owns its clicks and inputs (xxxClick(btn), bindXxx())
-    dashboard, lot, reservations, gate, tariffs, ai-lab, admin   the seven screens
+    dashboard, lot, reservations, messages, ops, gate, tariffs, ai-lab, admin   the screens
     assistant.js           the floating chat panel
     booking.js             the booking dialog
     timetravel.js          simulated clock panel and the map-at-a-time bar
@@ -359,7 +424,7 @@ list agree).
 **Real:** all parking logic, fees, booking rules, the seven AI modules, the neural network that is trained in
 your browser and reads plates from uploaded photos, and the format check on what it reads.
 
-**Simulated** (as the brief allows): the clock (admin time panel), the traffic generator, payment, the camera
+**Simulated** (as the brief allows): the clock (admin time panel), the traffic generator, payment, the staff "call centre" (messages inside the page: no telephone, e-mail or SMS), weather and exam day (typed in by the administrator; no weather service), the camera
 (replaced by photo upload), the 10-week occupancy history used to train the forecast, the one-time login code,
 and storage (browser only). A real deployment needs a server and a database, where roles and bookings are
 enforced on the server, not in the page.

@@ -229,12 +229,23 @@ function bindCamera(cam, uploadSel) {
 /* ================= READING ================= */
 
 /* Run the plate-reading network on a camera's photo (or the part that was cropped) and draw what it saw.
-   Returns the result, or null when there is nothing to read yet. */
-function readFromCamera(cam, outSel) {
+   Reading takes a moment and blocks the page, so a skeleton is painted first and the button is off meanwhile
+   (a second press could not do anything useful). Resolves to the result, or null when there is nothing to read. */
+async function readFromCamera(cam, outSel, buttonSel) {
   if (!cam.src) { toast(t('cam_need')); return null; }
   if (!NN.ready) { toast(t('nn_wait')); return null; }
+  const out = $(outSel), button = $(buttonSel);
   const area = cam.rect || { x: 0, y: 0, w: cam.src.width, h: cam.src.height };
-  const result = readPlate(cam.src, area);
-  renderOCR(result, outSel);
-  return result;
+  out.innerHTML = skeletonHTML(t('reading_plate'));
+  out.setAttribute('aria-busy', 'true');
+  button.disabled = true;
+  await nextPaint();
+  try {
+    const result = readPlate(cam.src, area);
+    renderOCR(result, outSel);
+    return result;
+  } finally {
+    out.removeAttribute('aria-busy');
+    nnStatus();                                   // puts the button back to what the network's state allows
+  }
 }

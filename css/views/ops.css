@@ -1,0 +1,11 @@
+/* View: control room. Rows that need staff attention are tinted; the rest stays calm. */
+#v-ops tr.over td {
+  background: color-mix(in srgb, var(--occ) 9%, transparent);
+}
+#v-ops tr.ending td,
+#v-ops tr.late td {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+#v-ops .acts {
+  gap: 6px;
+}

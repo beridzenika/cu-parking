@@ -62,6 +62,66 @@ function renderUpcoming(tm) {
     : `<p class="note">${t('no_upc')}</p>`;
 }
 
+/* ================= CONDITIONS AND ARRIVAL RISK ================= */
+
+const WEATHERS = ['sunny', 'rain', 'snow'];
+
+/* Where the weather and exam day come from: the administrator sets them here, for today. They feed the
+   forecast (machine learning) and the arrival chances (Bayesian network); the line under the controls shows
+   what they change right now compared with an ordinary dry day. */
+function renderConditions(tm) {
+  fillSel('#wSel', WEATHERS, w => t('w_' + w));
+  $('#wSel').value = S.weather;
+  $('#examChk').checked = S.exam;
+  const peakOf = (rain, exam) => forecastExtremes(forecastDay(tm, rain, ML.k, exam), 0).peak[1];
+  const lateNow = (weather, exam) => bnQuery('A', { W: weather, S: slotOf(tm), E: exam ? 'yes' : 'no', R: null }).late;
+  $('#condEffect').textContent = t('cond_effect', {
+    peak: pct(peakOf(isRainy(conditionsAt(tm)), S.exam)),
+    base: pct(peakOf(false, false)),
+    late: pct(lateNow(S.weather, S.exam)),
+    lateBase: pct(lateNow('sunny', false)),
+  });
+}
+
+/* The chance a driver is late / does not come, for every time of day under today's exam setting, one column
+   per kind of weather. The column that is in force now is highlighted. */
+function renderRisk() {
+  const bySlot = WEATHERS.map(w => arrivalBySlot(w, S.exam));
+  const head = WEATHERS.map(w => `<th class="${w === S.weather ? 'now' : ''}">${t('w_' + w)}</th>`).join('');
+  const rows = SLOTS.map((slot, i) => {
+    const cells = WEATHERS.map((w, j) => {
+      const p = bySlot[j][i].p;
+      return `<td class="${w === S.weather ? 'now' : ''}">${pct(p.late)} / ${pct(p.noshow)}</td>`;
+    }).join('');
+    return `<tr><th>${t('slot_' + slot)}</th>${cells}</tr>`;
+  }).join('');
+  $('#riskTbl').innerHTML = `<thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody>`;
+  $('#riskNote').textContent = t('risk_note', { e: t(S.exam ? 'yes' : 'no') });
+}
+
+/* Everyone sees one short line when today is not an ordinary day, so a higher forecast is explained. */
+function renderConditionsHint(tm) {
+  const c = conditionsAt(tm);
+  const parts = [];
+  if (isRainy(c)) parts.push(t('w_' + c.weather));
+  if (c.exam) parts.push(t('exam_day'));
+  $('#fcNote').insertAdjacentHTML('beforeend', parts.length ? ' ' + t('cond_hint', { c: parts.join(' · ') }) : '');
+}
+
+/* Admin-only switches: the check is repeated here, not only in the hidden card. */
+function bindConditions() {
+  $('#wSel').addEventListener('change', e => {
+    if (!can('conditions')) return;
+    S.weather = e.target.value;
+    render();
+  });
+  $('#examChk').addEventListener('change', e => {
+    if (!can('conditions')) return;
+    S.exam = e.target.checked;
+    render();
+  });
+}
+
 /* ================= THE VIEW ================= */
 
 RV.dashboard = () => {
@@ -113,6 +173,11 @@ RV.dashboard = () => {
     q: pct(quiet[1]),
   });
 
+  renderConditionsHint(tm);
+  if (ROLE === 'admin') {
+    renderConditions(tm);
+    renderRisk();
+  }
   renderUpcoming(tm);
   renderQuickCards();
   renderNotices();

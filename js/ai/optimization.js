@@ -6,6 +6,7 @@
 
 /* The bookings in play are those that have not started more than this long ago (older ones are settled). */
 const OPT_RECENT_START = 30 * MIN;
+const OPT_MIN_BOOKINGS = 2;         // rearranging needs at least two bookings to swap
 const OPT_ITERATIONS   = 6000;      // annealing steps
 const OPT_START_TEMP   = 30;
 const OPT_COOLING      = 0.9988;    // temperature is multiplied by this each step
@@ -25,7 +26,7 @@ function optimize() {
   });
   const R = R0.filter((r, i) => dom[i].length),
     D = dom.filter(d => d.length);
-  if (R.length < 2) return null;
+  if (R.length < OPT_MIN_BOOKINGS) return null;
   const pref = R.map(r => resFacts(r).prefer),
     wt = R.map(distanceWeight);
   const conflicts = a => {
@@ -71,8 +72,10 @@ function optimize() {
   let moved = 0;
   R.forEach((r, i) => {
     if (r.spot !== best[i]) {
+      const from = r.spot;
       r.spot = best[i];
       moved++;
+      notify(r, 'rearranged', { from, to: r.spot });   // the driver must not turn up at a bay that is no longer theirs
     }
   });
   S.opt = {

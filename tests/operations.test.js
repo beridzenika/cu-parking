@@ -235,3 +235,23 @@ test('plateNeedsConfirm: ask "are you sure?" only for an unfamiliar plate that i
   reserve(draft({ plate: 'ABC1234' }));
   assert.equal(ask('ABC-1234'), false, 'it already has a booking, so it was confirmed once');
 });
+
+/* ---------- a booking released as a no-show, then the car turns up ---------- */
+test('a car that arrives after its booking was released is a walk-in, and the gate says why', () => {
+  const { app, draft, reserve } = setup();
+  const booked = reserve(draft({ start: app.clock.ms, end: app.clock.ms + 2 * HOUR }));
+  assert.equal(booked.ok, true);
+  app.clock.ms += 45 * MIN;                                    // longer than the longest hold time
+  app.exec('tick()');
+  assert.equal(app.run('S.res[0].status'), 'noshow');
+  const out = app.run(`doEntry('GG-104-ST', 1)`);
+  assert.equal(out.f.decision, 'admit');
+  assert.equal(out.res, null, 'the released booking is not used');
+  assert.equal(out.released.id, booked.res.id, 'but the gate is told it existed');
+});
+
+test('a car with a live booking has no "released" note', () => {
+  const { app, draft, reserve } = setup();
+  reserve(draft());
+  assert.equal(app.run(`doEntry('GG-104-ST', 1)`).released, null);
+});

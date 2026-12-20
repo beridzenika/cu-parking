@@ -10,7 +10,7 @@ const A = require('../js/auth/access.js');
 const { canView, canDo, viewsFor, ADMIN_VIEWS, ADMIN_ACTIONS } = A;
 const { DIRECTORY } = require('../js/auth/directory.js');
 
-const ALL_VIEWS = ['dashboard', 'lot', 'reservations', 'gate', 'tariffs', 'ai', 'admin'];
+const ALL_VIEWS = ['dashboard', 'lot', 'reservations', 'messages', 'ops', 'gate', 'tariffs', 'ai', 'admin'];
 
 /* People and bookings used by the data-visibility tests. */
 const nino  = { email: 'nino@x.ge',  plates: ['GG-104-ST'] };
@@ -23,11 +23,11 @@ const bookings = [
 ];
 
 /* ---------- screens ---------- */
-test('money, the gate console, the AI lab and the admin page are admin-only screens', () => {
-  assert.deepEqual([...ADMIN_VIEWS].sort(), ['admin', 'ai', 'gate', 'tariffs']);
+test('the control room, money, the gate console, the AI lab and the admin page are admin-only screens', () => {
+  assert.deepEqual([...ADMIN_VIEWS].sort(), ['admin', 'ai', 'gate', 'ops', 'tariffs']);
 });
-test('regular users see only the dashboard, the map and their bookings (the assistant is a floating panel, not a screen)', () => {
-  assert.deepEqual(viewsFor('user', ALL_VIEWS), ['dashboard', 'lot', 'reservations']);
+test('regular users see only the dashboard, the map, their bookings and their messages (the assistant is a floating panel, not a screen)', () => {
+  assert.deepEqual(viewsFor('user', ALL_VIEWS), ['dashboard', 'lot', 'reservations', 'messages']);
   assert.equal(canView('user', 'assistant'), false);
   assert.equal(canView('admin', 'assistant'), false);
   for (const v of ADMIN_VIEWS) assert.equal(canView('user', v), false, v);
@@ -45,8 +45,8 @@ test('unknown screens are not viewable by anyone', () => {
 });
 
 /* ---------- actions ---------- */
-test('prices, simulation, clock, conditions, gate console, optimizer and reset are admin-only actions', () => {
-  assert.deepEqual([...ADMIN_ACTIONS].sort(), ['clock', 'conditions', 'gate', 'optimize', 'reset', 'simulate', 'tariff']);
+test('prices, simulation, clock, conditions, gate console, answering drivers, optimizer and reset are admin-only actions', () => {
+  assert.deepEqual([...ADMIN_ACTIONS].sort(), ['clock', 'conditions', 'gate', 'optimize', 'reset', 'respond', 'simulate', 'tariff']);
   for (const a of ADMIN_ACTIONS) {
     assert.equal(canDo('admin', a), true, a);
     assert.equal(canDo('user', a), false, a);
@@ -136,22 +136,30 @@ test('public nav links are not marked admin-only', () => {
 });
 test('costs, activity log and simulation controls are not on the public dashboard or header', () => {
   const dash = section('id="v-dashboard"', 'id="v-lot"');
-  for (const id of ['id="evs"', 'id="simBtn"', 'id="wSel"', 'id="examChk"'])
+  for (const id of ['id="evs"', 'id="simBtn"'])
     assert.ok(!dash.includes(id), id + ' still on the dashboard');
+  // The weather / exam-day switches live in an admin-only card on the dashboard (hidden, refused for users).
+  assert.match(dash, /<div class="grid g2 start" data-admin hidden>[\s\S]*id="wSel"[\s\S]*id="examChk"/);
   assert.ok(!section('<header', '</header>').includes('data-clock'));
   assert.ok(!section('<nav', '</nav>').includes('resetBtn'));
   const admin = html.slice(html.indexOf('id="v-admin"'));
-  for (const id of ['id="evs"', 'id="simBtn"', 'id="wSel"', 'id="examChk"', 'id="resetBtn"'])
+  for (const id of ['id="evs"', 'id="simBtn"', 'id="resetBtn"'])
     assert.ok(admin.includes(id), id + ' missing from the admin view');
-  // The clock panel is on the dashboard but marked admin-only (hidden and refused for users).
-  assert.match(dash, /id="timebar"[^>]*data-admin/);
+  for (const id of ['id="wSel"', 'id="examChk"']) assert.ok(!admin.includes(id), id + ' belongs on the dashboard now');
+  // The clock panel is on the admin page, which users cannot open; its buttons are refused for users as well.
+  assert.ok(admin.includes('id="timebar"') && !dash.includes('id="timebar"'));
 });
 test('admin-only widgets inside shared screens are marked: optimizer, NLP debug, role picker, arrivals tag', () => {
   const marked = id => assert.match(html, new RegExp(`id="${id}"[^>]*data-admin|data-admin[^>]*id="${id}"`), id);
   marked('optCard'); marked('nlpCard'); marked('rfRoleWrap'); marked('upcTag');
 });
-test('the admin page lists every car in the lot', () => {
-  assert.match(html.slice(html.indexOf('id="v-admin"')), /id="carsTbl"/);
+test('the control room lists every parked car, every booking still to arrive and the no-shows', () => {
+  const ops = section('id="v-ops"', 'Administrators only');
+  for (const id of ['opsInside', 'opsExpected', 'opsNoshows', 'opsKpis']) assert.match(ops, new RegExp(`id="${id}"`), id);
+});
+test('the messages screen is public; its staff-only list of conversations is marked admin-only', () => {
+  assert.match(html, /<a href="#messages" data-v="messages">/);
+  assert.match(html, /id="msgThreads"[^>]*data-admin/);
 });
 
 /* ---------- which clicked control is an admin action ---------- */
@@ -166,6 +174,9 @@ test('adminActionFor maps each admin-only control to its action and leaves ordin
     [{ data: { clockgo: '' } }, 'clock'],
     [{ id: 'simBtn' }, 'simulate'],
     [{ id: 'resetBtn' }, 'reset'], [{ data: { doreset: '' } }, 'reset'],
+    [{ data: { askmove: 'AA-111-AA' } }, 'respond'], [{ data: { release: '3' } }, 'respond'],
+    [{ data: { quickreply: 'qr_ok' } }, 'respond'], [{ data: { openthread: 'a@x.ge' } }, 'respond'],
+    [{ data: { togateexit: 'AA-111-AA' } }, 'gate'], [{ data: { checkin: 'AA-111-AA' } }, 'gate'],
     [{ id: 'addBand' }, 'tariff'], [{ data: { delband: '2' } }, 'tariff'],
   ];
   for (const [control, action] of cases) assert.equal(A.adminActionFor(control), action, JSON.stringify(control));

@@ -40,6 +40,7 @@ function tick() {
     }
   }
   reassignBlocked(tm);
+  remindDrivers(tm);
 }
 /* Tell the owner of a booking something happened to it (shown as a banner until they dismiss it). */
 function notify(r, kind, p) {
@@ -95,6 +96,7 @@ function doEntry(plate0, conf, force) {
         r => r.plate === plate && r.status === 'booked' && r.start - ARRIVAL_WINDOW <= tm && tm <= r.end,
       )
       .sort((a, b) => Math.abs(a.start - tm) - Math.abs(b.start - tm))[0] || null;
+  const released = res ? null : releasedBookingOf(plate, tm);
   const delta = res ? Math.round((tm - res.start) / MIN) : null,
     resFree = res ? !S.ses.some(s => s.spot === res.spot && !s.exit) : false;
   const { f, fired } = infer({
@@ -117,7 +119,7 @@ function doEntry(plate0, conf, force) {
       f.reason = 'full';
     }
   }
-  const out = { plate, f, fired, spot, res, delta, v, tm };
+  const out = { plate, f, fired, spot, res, released, delta, v, tm };
   if (f.decision === 'admit') {
     S.ses.push({
       id: S.seq++,
@@ -138,6 +140,12 @@ function doEntry(plate0, conf, force) {
     out.ucs = routeTo(spot, ENT, false);   // only to compare with A* on screen
   }
   return out;
+}
+/* A booking of this car that was released as a no-show but whose time has not run out: the driver did come, just
+   after the hold time. They are treated as a walk-in (their bay may already be someone else's), and the gate
+   tells the operator why. */
+function releasedBookingOf(plate, tm) {
+  return S.res.find(r => r.plate === plate && r.status === 'noshow' && r.start - ARRIVAL_WINDOW <= tm && tm <= r.end) || null;
 }
 /* What a departing car owes right now (nothing is changed until doExit). */
 function exitQuote(plate0) {
@@ -253,7 +261,7 @@ function simulate() {
 
     const hour = new Date(tm).getHours() + new Date(tm).getMinutes() / 60;
     const target =
-      synthMean(new Date(tm).getDay(), hour, S.weather !== 'sunny') * SPOTS.length * SIM_FILL_TARGET;
+      synthMean(new Date(tm).getDay(), hour, isRainy(conditionsAt(tm)), !!conditionsAt(tm).exam) * SPOTS.length * SIM_FILL_TARGET;
     const inside = S.ses.filter(s => !s.exit);
     if (inside.length < target - 1) {
       const arrivals = 1 + ((random() * 3) | 0);

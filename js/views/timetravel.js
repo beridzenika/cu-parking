@@ -1,6 +1,7 @@
 /* View: time. Two separate things live here:
    1. The SIMULATED CLOCK (admins only): move the whole app forward or back, never before real time.
-      Controls: one panel on the dashboard (the header only shows a chip while the clock is ahead).
+      Controls: one panel on the Administration page, next to the traffic simulator (the header only shows a
+      chip while the clock is ahead).
       They call shiftClock / setClockTo / clockToReal.
    2. "Show the map at…" (everyone): look at the map at a later time (within the bookable week)
       WITHOUT moving the clock.
@@ -8,33 +9,48 @@
 
 /* ================= SIMULATED CLOCK ================= */
 
-/* What changed: refresh every screen (this also redraws the panel). */
-const afterClockChange = render;
+/* What the move did, in one line for the toast: the clock is only worth moving to watch time-driven things
+   happen (bookings released, stays running over, reminders sent), so say which of them just did. */
+const clockSnapshot = () => ({
+  counts: Board.build({ reservations: S.res, sessions: S.ses, nowMs: now(), holdMinOf: holdMin }).counts,
+  msgs: S.msgs.length,
+});
+
+function clockEffectText(before, after) {
+  const gained = (a, b) => Math.max(0, a - b);
+  const parts = [
+    [gained(after.counts.noshows, before.counts.noshows), 'tt_fx_noshow'],
+    [gained(after.counts.over, before.counts.over), 'tt_fx_over'],
+    [gained(after.msgs, before.msgs), 'tt_fx_msgs'],
+  ].filter(([n]) => n > 0).map(([n, key]) => t(key, { n }));
+  return parts.length ? parts.join(' · ') : t('tt_fx_none');
+}
+
+/* Set the clock offset, redraw everything (this also runs the no-show and reminder upkeep) and say what changed. */
+function applyClockOffset(offset) {
+  const before = clockSnapshot();
+  S.offset = offset;
+  render();
+  toast(t('tt_moved', { t: when(now()) }) + ' · ' + clockEffectText(before, clockSnapshot()));
+}
 
 /* Move the clock by `deltaMs` (negative = back). It stops at real time. */
 function shiftClock(deltaMs) {
   if (!allow('clock')) return;
-  const before = S.offset;
-  S.offset = Schedule.shiftOffset(S.offset, deltaMs);
-  if (deltaMs < 0 && before === 0) { toast(t('tt_invalid')); return; }
-  afterClockChange();
-  toast(t('tt_moved', { t: when(now()) }));
+  if (deltaMs < 0 && S.offset === 0) { toast(t('tt_invalid')); return; }
+  applyClockOffset(Schedule.shiftOffset(S.offset, deltaMs));
 }
 
 /* Jump to a date and time (not before real time). */
 function setClockTo(targetMs) {
   if (!allow('clock')) return;
   if (!Number.isFinite(targetMs) || targetMs < Date.now() - MIN) { toast(t('tt_invalid')); return; }
-  S.offset = Schedule.offsetForTarget(targetMs, Date.now());
-  afterClockChange();
-  toast(t('tt_moved', { t: when(now()) }));
+  applyClockOffset(Schedule.offsetForTarget(targetMs, Date.now()));
 }
 
 function clockToReal() {
   if (!allow('clock')) return;
-  S.offset = 0;
-  afterClockChange();
-  toast(t('tt_moved', { t: when(now()) }));
+  applyClockOffset(0);
 }
 
 /* A value for <input type="datetime-local"> in local time. */
@@ -43,7 +59,7 @@ function localInput(ms) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/* ---------- header badge and the dashboard panel ---------- */
+/* ---------- header badge and the administration panel ---------- */
 
 /* "-1 d", "+1 h", "-15'" for a step in minutes. */
 function stepLabel(minutes) {
@@ -147,10 +163,10 @@ function timeClick(btn) {
   return false;
 }
 
-/* The header chip (admin): jump to the time controls on the dashboard. */
+/* The header chip (admin): jump to the time controls on the Administration page. */
 function showTimePanel() {
   if (!allow('clock')) return;
-  if (VIEW !== 'dashboard') { location.hash = 'dashboard'; go(); }
+  if (VIEW !== 'admin') { location.hash = 'admin'; go(); }
   $('#timebar').scrollIntoView({ behavior: 'smooth', block: 'center' });
   $('#timebar [data-clockgo]').focus({ preventScroll: true });
 }

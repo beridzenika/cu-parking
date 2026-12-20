@@ -87,3 +87,52 @@ Pure logic goes in `js/core/schedule.js` and `js/core/booking.js` (tested in Nod
       reservation form does not fill the field. (A first version re-read the characters with no rule and rejected
       good reads where A looks like 4; that was removed.) *Test: `utils.test.js` (`plateIssue`).*
 - [x] G9. README rewritten to match the app as it is now.
+
+## H. Whole-project review: no-shows, overstays, contact with drivers, conditions
+- [x] H1. **Control room** (admin): every parked car with time left / time over, every booking still to arrive
+      (upcoming / soon / late with its hold-until time and the AI's chance of lateness), today's no-shows.
+      *Test: `board.test.js`; browser run.*
+- [x] H2. **Overstays are acted on**: reminder 15 min before the end, message at the end, log entry, an
+      "Ask to move" button. *Test: `messages.test.js`.*
+- [x] H3. **No-shows**: "we are holding your bay" message, release message, early release by staff, and a gate
+      note when the car turns up after the release. *Test: `messages.test.js`, `operations.test.js`.*
+- [x] H4. **Messages** (call centre by message): drivers write to staff, staff answer; the assistant understands
+      "talk to staff" and "I am running late" (+15 min hold, once). Limits against flooding; a driver reads only
+      their own thread. *Test: `messages.test.js`, `access.test.js`, `nlp.test.js`.*
+- [x] H5. **Stay longer** (+30 / +60 / +120 min) with bay, car and 12 h checks. *Test: `messages.test.js`.*
+- [x] H6. **Bug: cancelling did not check the status**: a finished or used booking could be turned into
+      "cancelled". Now `cancelReservation()` only cancels a booking that is still "booked". *Test: `messages.test.js`.*
+- [x] H7. **Bug: the optimizer moved bookings without telling their owners.** They now get a notice. *Test: `messages.test.js`.*
+- [x] H8. **Bug: exam day was collected and shown but never used by the forecast, and rain hardly moved it.** The
+      k-NN now has (weekday, hour, rain, exam day) with distances that let those two matter; the simulator uses
+      exam day too. *Test: `conditions.test.js`.*
+- [x] H9. **Bug: today's weather was applied to bookings and forecasts for any day.** Conditions are for today
+      only; other days use the averages. *Test: `conditions.test.js`.*
+- [x] H10. **Where weather and exam day come from**: an admin-only "Conditions today" card on the dashboard
+      (it used to be on the Administration page while the AI lab told the admin to use the dashboard), the
+      "Arrival risk by time of day" table (weather x time of day x exam day), and one short hint line for users.
+- [x] H11. **AI lab text matches the app**: neural network "14 fonts, about 4,000 samples" (it said 5 fonts and
+      1,200), the ML card has an exam-day switch, the Bayesian card says where its inputs come from.
+- [ ] H12. Not done on purpose: real telephone/SMS/e-mail (simulated by messages), automatic towing or fines for
+      overstays, closing-time rules for cars left overnight, DOM tests for the screens (checked by a scripted
+      browser run instead).
+
+## Round I: review of the whole app
+
+- [x] I1. **Bug: the photo-upload buttons could not be reached with the keyboard** (the file input was `hidden`).
+      Now a visually hidden input with a focus ring on its label. *Test: `accessibility.test.js`.*
+- [x] I2. **Dialogs**: Tab stays inside, the dialog is named by its heading, and focus returns to the control that
+      opened it. *Test: `accessibility.test.js`.*
+- [x] I3. **Navigation by keyboard**: skip link, `aria-current` on the open screen, focus moves into a newly opened
+      screen, the map is a group (it was an image, which hid the bays that are buttons). *Test: `accessibility.test.js`.*
+- [x] I4. **Loading and disabled states**: a skeleton while a plate is read and while the network trains; the
+      readers, *Test a character*, *Retrain* and *Optimize allocation* are disabled with a tooltip saying why.
+- [x] I5. **Bug: the AI lab's optimizer card was empty until the Reservations screen had been opened once.**
+      Both screens now build it from `optSummaryHTML()`.
+- [x] I6. **Admin rule**: `admitTypedPlate` and `quoteTypedPlate` now start with `allow('gate')` like the rest.
+      *Test: `accessibility.test.js`.*
+- [x] I7. **Dead code removed**: 14 unused translation keys (both languages), `tagOf`, `.g3`, the `threadOf`
+      alias, a copy of `kpiHTML` in the admin screen, a hard-coded "OK". *Test: no unused key (`accessibility.test.js`).*
+- [x] I8. **Text matches the code**: the optimizer's clash rule is a penalty (100), not a hard constraint; the
+      network card mentions the reservation form and the lean (shear) used in training; README: walk-in rule,
+      "remember me" limit, keyboard section.

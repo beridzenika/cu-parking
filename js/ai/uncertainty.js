@@ -76,17 +76,27 @@ function reliability(plate) {
   if (past.filter(r => Math.abs(r.arr ?? 99) <= 5).length >= 2) return 'good';
   return null;
 }
+/* Weather and exam day are evidence only for bookings today: they are what the administrator set for today.
+   For any other day they stay unknown, and the network averages over them (its prior). */
 function arrivalP(r) {
+  const c = conditionsAt(r.start);
   return bnQuery('A', {
-    W: S.weather,
+    W: c.weather,
     S: slotOf(r.start),
-    E: S.exam ? 'yes' : 'no',
+    E: c.exam == null ? null : c.exam ? 'yes' : 'no',
     R: reliability(r.plate),
   });
+}
+
+/* The arrival chances for each time of day under given conditions (what the dashboard's risk table shows).
+   Returns [{ slot, p: { ontime, late, noshow } }]. */
+function arrivalBySlot(weather, exam) {
+  return SLOTS.map(slot => ({ slot, p: bnQuery('A', { W: weather, S: slot, E: exam ? 'yes' : 'no', R: null }) }));
 }
 /* How long a booking is held for a late driver before it counts as a no-show: 10 minutes, up to 30 when
    the chance of lateness is high (so a likely-late driver is not cancelled too early). */
 const HOLD_BASE_MIN  = 10;
 const HOLD_EXTRA_MIN = 20;
 const holdForLateness = pLate => HOLD_BASE_MIN + Math.round(HOLD_EXTRA_MIN * pLate);
-const holdMin = r => holdForLateness(arrivalP(r).late);
+const LATE_EXTRA_MIN = 15;   // extra hold a driver gets once by telling staff they are late (r.holdExtra)
+const holdMin = r => holdForLateness(arrivalP(r).late) + (r.holdExtra || 0);

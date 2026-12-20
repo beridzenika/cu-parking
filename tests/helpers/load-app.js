@@ -18,6 +18,8 @@ const LOGIC_SCRIPTS = [
   'js/core/state.js',
   'js/core/tariff.js',
   'js/core/schedule.js',
+  'js/core/messages.js',
+  'js/core/board.js',
   'js/core/driveline.js',
   'js/core/walkline.js',
   'js/ai/search.js',
@@ -29,6 +31,7 @@ const LOGIC_SCRIPTS = [
   'js/core/operations.js',
   'js/core/seed.js',
   'js/core/booking.js',
+  'js/core/contact.js',
 ];
 
 const FAKE_NOW = Date.UTC(2026, 5, 10, 9, 0, 0);   // a Wednesday, 09:00 UTC

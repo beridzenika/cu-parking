@@ -55,6 +55,15 @@ function arrivalChipHTML(r) {
   return `<span class="st ${kind}">${t('arr_' + kind, { m: Math.abs(r.arr) })}</span>`;
 }
 
+/* "Stay longer" buttons for a booking that is running or still to come (30 min / 1 h / 2 h). */
+function extendButtonsHTML(r) {
+  if (r.status !== 'booked' && r.status !== 'arrived') return '';
+  const label = m => (m < 60 ? m + ' ' + t('m') : m / 60 + ' ' + t('h'));
+  return `<div class="acts"><small class="note">${t('ext_label')}</small>` +
+    EXTEND_CHOICES.map(m => `<button class="btn sm" type="button" data-extend="${r.id}:${m}">+${label(m)}</button>`).join('') +
+    '</div>';
+}
+
 const predictionHTML = p =>
   `<small>${t('p_late')} ${pct(p.late)} · ${t('p_noshow')} ${pct(p.noshow)}</small>${pBar(p)}`;
 
@@ -74,7 +83,7 @@ function resRowAdmin(r) {
     <td><span class="st ${r.status}">${t('rs_' + r.status)}</span></td>
     <td>${p ? predictionHTML(p) : ''}</td>
     <td>${arrivalChipHTML(r)}</td>
-    <td>${actions}</td></tr>`;
+    <td>${actions}${extendButtonsHTML(r)}</td></tr>`;
 }
 
 function resTableAdmin(list) {
@@ -93,7 +102,7 @@ function resRowUser(r) {
     <td class="nw">${when(r.start)}–${hm(r.end)}<br><small class="note">${esc(r.plate)}</small></td>
     <td>${spotCellHTML(r)}</td>
     <td><span class="st ${r.status}">${t('rs_' + r.status)}</span></td>
-    <td>${costHTML(r)}</td><td>${cancel}</td></tr>`;
+    <td>${costHTML(r)}</td><td>${cancel}${extendButtonsHTML(r)}</td></tr>`;
 }
 
 function resTableUser(list) {
@@ -147,16 +156,27 @@ function resPreview() {
  <div class="note" style="margin:0"${adm ? '' : ' hidden'}>${t('rel_' + (rel || 'none'))} · ${t('hold_v', { m: holdForLateness(p.late) })}</div>
  <div class="pl"><span>${t('bk_price')}: <b>${priceText(fee.total)}</b></span></div>`;
 }
-function renderOpt() {
-  const o = S.opt,
-    n = S.res.filter(r => r.status === 'booked' && r.start > now() - 30 * MIN).length;
-  $('#optOut').innerHTML = o
+
+/* Bookings the optimizer could rearrange right now (the same filter optimize() starts from). */
+const optimizableCount = () => S.res.filter(r => r.status === 'booked' && r.start > now() - OPT_RECENT_START).length;
+
+/* What the last optimizer run did (or what is waiting to be optimized). Also used by the AI lab's card, which
+   must not depend on the Reservations screen having been drawn first. */
+function optSummaryHTML() {
+  const o = S.opt;
+  return o
     ? `<div class="optnums">` +
       `<div><span>${t('opt_cost')}</span><b>${Math.round(o.start)} → ${Math.round(o.best)}</b></div>` +
       `<div><span>${t('opt_moved')}</span><b>${o.moved} / ${o.n}</b></div>` +
       `<div><span>${t('opt_conf')}</span><b>${o.startConf} → ${o.endConf}</b></div></div>`
-    : `<p class="note">${t('opt_none', { n })}</p>`;
+    : `<p class="note">${t('opt_none', { n: optimizableCount() })}</p>`;
+}
+
+function renderOpt() {
+  const o = S.opt, n = optimizableCount();
+  $('#optOut').innerHTML = optSummaryHTML();
   $('#optFig').style.display = o ? '' : 'none';
+  setDisabled($('#optBtn'), n < OPT_MIN_BOOKINGS, 'opt_need_two');
   const tr = o ? o.trace : [];
   chart($('#ch-opt'), {
     x: [0, Math.max(1, tr.length - 1)],
@@ -178,10 +198,20 @@ function cancelBooking(id) {
   const res = S.res.find(x => x.id === +id);
   if (!res) return;
   if (!Access.canCancel(ROLE, ME, res)) return toast(t('not_yours'));
-  res.status = 'cancelled';
-  logEv('cancel', { plate: res.plate, spot: res.spot });
+  const done = cancelReservation(res.id);
   render();
-  toast(t('cancelled'));
+  toast(t(done.ok ? 'cancelled' : 'cancel_status'));
+}
+
+/* Stay longer. `spec` is "bookingId:minutes". Same terms as cancelling: your own booking, or any for an admin. */
+function extendOne(spec) {
+  const [id, minutes] = spec.split(':').map(Number);
+  const res = S.res.find(x => x.id === id);
+  if (!res) return;
+  if (!Access.canChange(ROLE, ME, res)) return toast(t('not_yours'));
+  const out = extendBooking(id, minutes);
+  render();
+  toast(out.ok ? t('ext_ok', { t: hm(out.res.end) }) : t('ext_err_' + out.reason));
 }
 
 /* Re-arrange every upcoming booking to cut walking and clashes (admin only). */
@@ -200,6 +230,7 @@ function runOptimizer() {
 function reservationClick(btn) {
   const d = btn.dataset;
   if (d.cancel) cancelBooking(d.cancel);
+  else if (d.extend) extendOne(d.extend);
   else if (d.checkin) {
     setGatePlate(d.checkin);
     location.hash = 'gate';
@@ -214,8 +245,8 @@ function reservationClick(btn) {
 
 /* Read the plate from the photo on the form, and put it in the plate field as if it had been typed
    (that also fills the role and needs of a known car and refreshes the preview). */
-function readPlateIntoForm() {
-  const result = readFromCamera(FORM_CAM, '#rfOcr');
+async function readPlateIntoForm() {
+  const result = await readFromCamera(FORM_CAM, '#rfOcr', '#rfRead');
   if (!result || !result.chars.length) return;
   const plate = normPlate(result.plate);
   if (!plate) { toast(t('ocr_not_plate')); return; }            // nothing usable was read

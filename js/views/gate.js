@@ -44,7 +44,7 @@ function nnStatus() {
     const stat = $(statSel);
     if (!stat) continue;
     stat.textContent = text;
-    $(buttonSel).disabled = !NN.ready;
+    setDisabled($(buttonSel), !NN.ready, 'nn_busy');
   }
 }
 
@@ -57,7 +57,8 @@ function gateEntryHTML(o) {
   const arrival = o.res
     ? `<p>${t('booked_for', { t: hm(o.res.start) })} · ${t('arrived_at', { t: hm(o.tm) })} → ` +
       `<span class="st ${f.arrival}">${t('arr_' + f.arrival, { m: Math.abs(o.delta) })}</span></p>`
-    : `<p class="note">${t('no_booking')}</p>`;
+    : `<p class="note">${t('no_booking')}</p>` +
+      (o.released ? `<p class="warn">${t('gate_released', { t: hm(o.released.start) })}</p>` : '');
   const reason = f.reason ? `<span class="note" style="margin:0">${t('why_' + f.reason)}</span>` : '';
   const bay =
     f.decision === 'admit'
@@ -124,9 +125,9 @@ function generatePlatePhoto() {
 }
 
 /* Run the plate-reading network on the photo (or the part the admin cropped). */
-function readPlateFromPhoto() {
+async function readPlateFromPhoto() {
   if (!allow('gate')) return;
-  const result = readFromCamera(GATE_CAM, '#ocrOut');
+  const result = await readFromCamera(GATE_CAM, '#ocrOut', '#readBtn');
   if (!result) return;
   LASTOCR = result;
   if (result.chars.length) {
@@ -190,6 +191,7 @@ function oddPlateHTML(plate) {
 /* The "Admit" button: read the typed plate (and the reader's confidence, if the plate came from a photo).
    `sure` is true when the admin has already answered "are you sure?" for an unusual plate. */
 function admitTypedPlate(sure = false) {
+  if (!allow('gate')) return;
   const field = $('#gPlate');
   if (!sure && plateNeedsConfirm(field.value)) {
     LASTGATE = () => oddPlateHTML(normPlate(field.value));
@@ -206,6 +208,7 @@ function admitTypedPlate(sure = false) {
 
 /* The "Exit" button: show what the car owes. Nothing changes until it is paid. */
 function quoteTypedPlate() {
+  if (!allow('gate')) return;
   const quote = exitQuote($('#gPlate').value);
   if (!quote.err) ROUTE = null;
   LASTGATE = () => gateExitHTML(quote);
