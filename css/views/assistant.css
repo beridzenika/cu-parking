@@ -24,6 +24,9 @@
 .fab:hover {
   transform: scale(1.06);
 }
+.fab svg {
+  display: block; /* no inline baseline gap: the icon sits exactly in the middle of the circle */
+}
 .fab .ic-close,
 .fab.open .ic-open {
   display: none;

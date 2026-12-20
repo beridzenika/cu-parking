@@ -1,14 +1,19 @@
-/* The gate camera: the photo shown on the gate page (uploaded, or a made-up plate photo), the crop
-   rectangle the admin drags on it, and the drawing of what the plate-reading network saw.
+/* Cameras: a photo on a canvas (uploaded, or a made-up plate photo), the crop rectangle dragged on it, and
+   the drawing of what the plate-reading network saw. There are two: the gate console's and the one on the
+   reservation form (so a booking can start from a photo of the car). Both work the same way.
    Reading itself is in js/ai/neural-net.js; this file only handles the pictures and the pointer. */
 
 /* ================= THE PHOTO ================= */
 
-const CAM = { src: null, rect: null, drag: null };
-function camDraw() {
-  const c = $('#cam'),
+/* One camera = which canvas it draws on, the photo (src), the crop rectangle and the drag in progress. */
+const newCamera = (canvasSel, emptyKey) => ({ canvasSel, emptyKey, src: null, rect: null, drag: null });
+const GATE_CAM = newCamera('#cam', 'cam_empty');          // gate: upload or generate a test plate
+const FORM_CAM = newCamera('#rfCam', 'cam_empty_form');   // form: upload only
+
+function camDraw(cam) {
+  const c = $(cam.canvasSel),
     g = c.getContext('2d');
-  if (!CAM.src) {
+  if (!cam.src) {
     c.width = 640;
     c.height = 240;
     g.fillStyle = getComputedStyle(document.body).getPropertyValue('--sunk') || '#eee';
@@ -16,16 +21,16 @@ function camDraw() {
     g.fillStyle = '#888';
     g.font = '600 18px "Noto Sans", "Noto Sans Georgian", sans-serif';
     g.textAlign = 'center';
-    g.fillText(t('cam_empty'), 320, 126);
+    g.fillText(t(cam.emptyKey), 320, 126);
     return;
   }
-  const s = CAM.src;
+  const s = cam.src;
   if (c.width !== s.width || c.height !== s.height) {
     c.width = s.width;
     c.height = s.height;
   }
   g.drawImage(s, 0, 0);
-  const r = CAM.rect;
+  const r = cam.rect;
   if (r) {
     g.fillStyle = 'rgba(0,0,0,.45)';
     g.fillRect(0, 0, c.width, r.y);
@@ -37,8 +42,8 @@ function camDraw() {
     g.strokeRect(r.x, r.y, r.w, r.h);
   }
 }
-function camPt(e) {
-  const c = $('#cam'),
+function camPt(cam, e) {
+  const c = $(cam.canvasSel),
     b = c.getBoundingClientRect();
   return [((e.clientX - b.left) * c.width) / b.width, ((e.clientY - b.top) * c.height) / b.height];
 }
@@ -112,9 +117,10 @@ function makePlateImage(text) {
     cy = H / 2;
   return { c, rect: { x: cx - pw / 2 - 30, y: cy - ph / 2 - 22, w: pw + 60, h: ph + 44 } };
 }
-function renderOCR(o) {
+function renderOCR(o, outSel = '#ocrOut') {
+  const out = $(outSel);
   if (!o.chars.length) {
-    $('#ocrOut').innerHTML = `<p class="warn">${t('ocr_none')}</p>`;
+    out.innerHTML = `<p class="warn">${t('ocr_none')}</p>`;
     return;
   }
   const lowConfidence = o.conf < MIN_PLATE_CONF;
@@ -126,11 +132,12 @@ function renderOCR(o) {
         `<b>${esc(c.ch)}</b><small>${pct(c.p)}</small></div>`,
     )
     .join('');
-  $('#ocrOut').innerHTML =
-    `<div class="ocr"><canvas id="ocrDbg"></canvas><div class="chars">${tiles}</div>
- <p>${t('ocr_result')}: <span class="plate">${esc(o.plate)}</span> · ${t('ocr_conf')} ${pct(o.conf)}${o.seven ? ' · ' + t('ocr_format') : ''}</p>` +
+  out.innerHTML =
+    `<div class="ocr"><canvas class="ocrdbg"></canvas><div class="chars">${tiles}</div>
+ <p>${t('ocr_result')}: <span class="plate">${esc(o.plate)}</span> · ${t('ocr_conf')} ${pct(o.conf)}${o.seven && !o.issue ? ' · ' + t('ocr_format') : ''}</p>` +
+    `${o.issue ? `<p class="warn" role="alert">${plateIssueText(o)}</p>` : ''}` +
     `${lowConfidence ? `<p class="warn">${t('ocr_low')}</p>` : ''}</div>`;
-  const dc = $('#ocrDbg');
+  const dc = $('.ocrdbg', out);
   dc.width = o.W;
   dc.height = o.H;
   const g = dc.getContext('2d'),
@@ -149,7 +156,12 @@ function renderOCR(o) {
     const [x0, y0, x1, y1] = c.box;
     g.strokeRect(x0 - 1, y0 - 1, x1 - x0 + 3, y1 - y0 + 3);
   }
-  $$('[data-vec]').forEach(cv => drawVec(cv, o.chars[+cv.dataset.vec].v));
+  $$('[data-vec]', out).forEach(cv => drawVec(cv, o.chars[+cv.dataset.vec].v));
+}
+/* The format problem as a sentence: what the photo gave, and what a plate must look like. */
+function plateIssueText(o) {
+  const params = { t: o.issue.text, n: o.issue.text.length, p: o.plate };   // t() escapes them
+  return t(o.issue.kind === 'length' ? 'ocr_bad_length' : 'ocr_bad_shape', params);
 }
 function drawVec(cv, v) {
   const g = cv.getContext('2d'),
@@ -167,7 +179,7 @@ function drawVec(cv, v) {
 /* A photo uploaded from disk becomes the camera image (shrunk so the network stays fast). */
 const UPLOAD_MAX_SIDE = 1400;
 
-function loadUploadedPhoto(file) {
+function loadUploadedPhoto(cam, file) {
   const image = new Image();
   image.onload = () => {
     const k = Math.min(1, UPLOAD_MAX_SIDE / Math.max(image.width, image.height));
@@ -175,9 +187,9 @@ function loadUploadedPhoto(file) {
     canvas.width = Math.round(image.width * k);
     canvas.height = Math.round(image.height * k);
     canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-    CAM.src = canvas;
-    CAM.rect = { x: 0, y: 0, w: canvas.width, h: canvas.height };
-    camDraw();
+    cam.src = canvas;
+    cam.rect = { x: 0, y: 0, w: canvas.width, h: canvas.height };
+    camDraw(cam);
     URL.revokeObjectURL(image.src);
     toast(t('crop_hint'));
   };
@@ -188,30 +200,41 @@ function loadUploadedPhoto(file) {
 /* Dragging on the photo draws the crop rectangle the network reads. */
 const MIN_CROP = { w: 20, h: 10 };   // smaller than this counts as a click: use the whole photo
 
-function bindCamera() {
-  $('#upl').addEventListener('change', e => {
+function bindCamera(cam, uploadSel) {
+  $(uploadSel).addEventListener('change', e => {
     const file = e.target.files[0];
     if (!file) return;
-    loadUploadedPhoto(file);
+    loadUploadedPhoto(cam, file);
     e.target.value = '';
   });
-  const cam = $('#cam');
-  cam.addEventListener('pointerdown', e => {
-    if (!CAM.src) return;
-    cam.setPointerCapture(e.pointerId);
-    CAM.drag = camPt(e);
+  const canvas = $(cam.canvasSel);
+  canvas.addEventListener('pointerdown', e => {
+    if (!cam.src) return;
+    canvas.setPointerCapture(e.pointerId);
+    cam.drag = camPt(cam, e);
   });
-  cam.addEventListener('pointermove', e => {
-    if (!CAM.drag) return;
-    const [x0, y0] = CAM.drag;
-    const [x, y] = camPt(e);
-    CAM.rect = { x: Math.max(0, Math.min(x0, x)), y: Math.max(0, Math.min(y0, y)), w: Math.abs(x - x0), h: Math.abs(y - y0) };
-    camDraw();
+  canvas.addEventListener('pointermove', e => {
+    if (!cam.drag) return;
+    cam.rect = dragRect(cam.drag, camPt(cam, e), cam.src.width, cam.src.height);
+    camDraw(cam);
   });
-  cam.addEventListener('pointerup', () => {
-    CAM.drag = null;
-    if (CAM.rect && (CAM.rect.w < MIN_CROP.w || CAM.rect.h < MIN_CROP.h))
-      CAM.rect = { x: 0, y: 0, w: CAM.src.width, h: CAM.src.height };
-    camDraw();
+  canvas.addEventListener('pointerup', () => {
+    cam.drag = null;
+    if (cam.rect && (cam.rect.w < MIN_CROP.w || cam.rect.h < MIN_CROP.h))
+      cam.rect = { x: 0, y: 0, w: cam.src.width, h: cam.src.height };
+    camDraw(cam);
   });
+}
+
+/* ================= READING ================= */
+
+/* Run the plate-reading network on a camera's photo (or the part that was cropped) and draw what it saw.
+   Returns the result, or null when there is nothing to read yet. */
+function readFromCamera(cam, outSel) {
+  if (!cam.src) { toast(t('cam_need')); return null; }
+  if (!NN.ready) { toast(t('nn_wait')); return null; }
+  const area = cam.rect || { x: 0, y: 0, w: cam.src.width, h: cam.src.height };
+  const result = readPlate(cam.src, area);
+  renderOCR(result, outSel);
+  return result;
 }

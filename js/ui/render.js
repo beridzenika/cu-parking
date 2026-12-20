@@ -1,4 +1,4 @@
-/* Rendering and routing: theme, language, the header clock, and the hash routes between screens.
+/* Rendering and routing: theme, language, the header, and the hash routes between screens.
    render() is the one way to redraw: it keeps the books up to date (tick), draws the header and the
    current view, and saves. */
 
@@ -20,11 +20,7 @@ function applyI18n() {
   $('#chatIn').placeholder = t('chat_ph');
 }
 function renderTop() {
-  const d = new Date(now());
-  $('#clk').textContent = hm(now());
-  $('#clkd').textContent =
-    t('dow_' + d.getDay()) + ' ' + pad(d.getDate()) + '.' + pad(d.getMonth() + 1);
-  $$('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang));
+  $('#langCode').textContent = S.lang === 'ka' ? 'KA' : 'EN';
   const dk = effTheme() === 'dark';
   $('#themeLbl').textContent = dk ? t('light') : t('dark');
   $('#themeIc').innerHTML = dk
@@ -40,6 +36,7 @@ function render() {
   try {
     RV[VIEW]();
     if (assistantOpen()) renderChat();
+    syncDropdowns();
   } catch (e) {
     console.error(e);
   }

@@ -5,28 +5,14 @@
 /* ================= THE VIEW ================= */
 
 RV.reservations = () => {
+  nnStatus();
+  camDraw(FORM_CAM);
   fillSel('#rfRole', ROLES, roleLab);
   fillSel('#rfNeeds', NEEDS, needLab);
-  const d0 = dayStart(now()),
-    days = [0, 1, 2, 3, 4, 5, 6];
-  fillSel('#rfDay', days, i => {
-    const d = new Date(d0 + i * DAY + 12 * HOUR);
-    return i < 2
-      ? dlabel(d.getTime())
-      : t('dow_' + d.getDay()) + ' ' + pad(d.getDate()) + '.' + pad(d.getMonth() + 1);
-  });
-  // The start defaults to "now" and keeps following the clock until the person types a time of their own.
-  const tf = $('#rfTime');
-  if (!tf.value || tf.dataset.auto === '1') {
-    tf.value = Booking.timeValue(now());
-    tf.dataset.auto = '1';
-  }
-  tf.min = $('#rfDay').value === '0' ? Booking.timeValue(now()) : ''; // today: nothing before this minute
+  fillSel('#rfDay', dayChoices().map(([i]) => i), i => dayChoices()[i][1]);
+  fillTimeSelect($('#rfTime'), +$('#rfDay').value || 0, { allowNow: $('#rfDay').value === '0' || !$('#rfDay').value });
   // Suggestions: an admin may book for any registered car; a user only sees their own plates.
-  const known = ROLE === 'admin' ? Object.keys(S.veh) : ME.plates.filter(p => S.veh[p]);
-  $('#plates').innerHTML = known
-    .map(p => `<option value="${p}">${esc(S.veh[p].name)}</option>`)
-    .join('');
+  fillPlateList();
   if (ROLE === 'user') {
     $('#rfRole').value = ME.role;
     const pl = $('#rfPlate');
@@ -51,6 +37,12 @@ RV.reservations = () => {
     ? `<tbody><tr><td class="note">${t('none')}</td></tr></tbody>`
     : ROLE === 'admin' ? resTableAdmin(list) : resTableUser(list);
 };
+
+/* The plate suggestions: an admin may book any registered car, a user only their own. */
+function fillPlateList() {
+  const known = ROLE === 'admin' ? Object.keys(S.veh) : ME.plates.filter(p => S.veh[p]);
+  $('#plates').innerHTML = known.map(p => `<option value="${p}">${esc(S.veh[p].name)}</option>`).join('');
+}
 
 /* ================= BOOKINGS TABLES ================= */
 
@@ -115,11 +107,10 @@ function resTableUser(list) {
 
 function resDraft() {
   const day = +$('#rfDay').value || 0,
-    [h, m] = ($('#rfTime').value || '09:00').split(':').map(Number),
+    time = $('#rfTime').value,
     dur = clamp(parseFloat($('#rfDur').value) || 2, 0.5, 12);
-  let start = dayStart(now()) + day * DAY + h * HOUR + m * MIN;
-  // The untouched default "now" follows the clock, so it can never become a past time while the form sits open.
-  if ($('#rfTime').dataset.auto === '1' && day === 0) start = Booking.earliestStart(now());
+  // "Now" follows the clock, so it can never become a past time while the form sits open.
+  const start = time === 'now' ? Booking.earliestStart(now()) : Booking.atDayTime(day, time || '09:00', now());
   const plate = normPlate($('#rfPlate').value);
   const isUser = ROLE === 'user';
   return {
@@ -132,6 +123,12 @@ function resDraft() {
     end: start + dur * HOUR,
   };
 }
+/* A plate that is not AB-123-CD is allowed, but the person must tick "yes, it is correct" first. */
+function showOddPlateNotice(plate) {
+  const odd = !!plate && plateNeedsConfirm(plate);
+  $('#rfOddWrap').hidden = !odd;
+  if (odd) $('#rfOddText').innerHTML = t('plate_odd_ok', { p: plate });   // t() escapes the plate
+}
 function resPreview() {
   const d = resDraft(),
     f = resFacts(d),
@@ -142,6 +139,7 @@ function resPreview() {
     fee = calcFee(d.start, d.end, d.role),
     ck = Booking.validate(d, now());
   $('#rfErr').textContent = d.plate && !ck.ok ? bkErrText(ck) : ''; // problems show right under the form, not in a toast
+  showOddPlateNotice(d.plate);
   $('#rfPred').innerHTML =
     `<div${adm ? '' : ' hidden'}>${t('kb_allowed')}:<b>${[...f.allowed].map(typeLab).join(', ')}</b>${f.prefer ? ' · ' + t('kb_prefer') + ': <b>' + typeLab(f.prefer) + '</b>' : ''}</div>
  <div>${sp ? t('suggest_spot', { s: sp, m: metres(sp) }) : `<span class="warn">${t('no_spot')}</span>`}</div>
@@ -203,22 +201,38 @@ function reservationClick(btn) {
   const d = btn.dataset;
   if (d.cancel) cancelBooking(d.cancel);
   else if (d.checkin) {
-    $('#gPlate').value = d.checkin;
+    setGatePlate(d.checkin);
     location.hash = 'gate';
   } else if (d.rf) {
     RF = d.rf;
     render();
-  } else if (btn.id === 'optBtn' || d.runopt != null) runOptimizer();
+  } else if (btn.id === 'rfRead') readPlateIntoForm();
+  else if (btn.id === 'optBtn' || d.runopt != null) runOptimizer();
   else return false;
   return true;
+}
+
+/* Read the plate from the photo on the form, and put it in the plate field as if it had been typed
+   (that also fills the role and needs of a known car and refreshes the preview). */
+function readPlateIntoForm() {
+  const result = readFromCamera(FORM_CAM, '#rfOcr');
+  if (!result || !result.chars.length) return;
+  const plate = normPlate(result.plate);
+  if (!plate) { toast(t('ocr_not_plate')); return; }            // nothing usable was read
+  const field = $('#rfPlate');
+  field.value = plate;
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  // An unusual format is filled in anyway (it may be a foreign plate); the form then asks the person to confirm.
+  toast(t(plateNeedsConfirm(plate) ? 'scan_filled_odd' : 'scan_filled', { p: plate }));
 }
 
 /* Typing a known plate fills the role and needs from its record; the preview follows every change. */
 function bindReservationForm() {
   const form = $('#resForm');
+  bindCamera(FORM_CAM, '#rfUpl');
   form.addEventListener('input', e => {
-    if (e.target.id === 'rfTime') e.target.dataset.auto = '0';
     if (e.target.id === 'rfPlate') {
+      $('#rfOdd').checked = false;                    // a confirmation belongs to one plate: a new one asks again
       const vehicle = S.veh[normPlate(e.target.value)];
       if (vehicle) {
         $('#rfRole').value = vehicle.role;
@@ -227,13 +241,21 @@ function bindReservationForm() {
     }
     resPreview();
   });
-  form.addEventListener('change', resPreview);
+  form.addEventListener('change', e => {
+    if (e.target.id === 'rfDay') fillTimeSelect($('#rfTime'), +e.target.value, { allowNow: e.target.value === '0' });
+    resPreview();
+  });
   form.addEventListener('submit', e => {
     e.preventDefault();
     const draft = resDraft();
     const check = Booking.validate(draft, now());
     if (!check.ok) {
       $('#rfErr').textContent = bkErrText(check);
+      return;
+    }
+    if (plateNeedsConfirm(draft.plate) && !$('#rfOdd').checked) {
+      $('#rfErr').textContent = t('plate_odd_need');
+      $('#rfOdd').focus();
       return;
     }
     if (ROLE === 'user' && !Access.canBookPlate(ME, draft.plate, DIRECTORY)) {
@@ -245,7 +267,7 @@ function bindReservationForm() {
       base: { plate: draft.plate, name: draft.name, role: draft.role, owner: draft.owner, needs: draft.needs },
       start: draft.start,
       hours: (draft.end - draft.start) / HOUR,
-      startKey: $('#rfTime').dataset.auto === '1' && $('#rfDay').value === '0' ? 'now' : 'custom',
+      startKey: $('#rfTime').value === 'now' ? 'now' : 'custom',
     });
   });
 }

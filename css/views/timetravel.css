@@ -1,61 +1,110 @@
-/* Time travel (header clock, dashboard time bar, map-at-a-time bar), notices and the spot-picking dialog. */
+/* Time travel (admin time panel, map-at-a-time bar), notices and the spot-picking dialog. */
 
-/* ---- header clock as a button ---- */
-button.clock {
-  font: inherit;
-  color: inherit;
-  background: rgb(255 255 255/0.08);
-  border: 1px solid rgb(255 255 255/0.18);
-  cursor: pointer;
-  border-radius: 999px;
-  padding: 6px 14px;
+/* ---- admin time panel (dashboard) ---- */
+.timecard {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 14px;
 }
-button.clock:hover:not(:disabled) {
-  background: rgb(255 255 255/0.16);
+.ttrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
 }
-button.clock:disabled {
-  cursor: default;
-  opacity: 1;
+.ttnow {
+  margin: 0;
+  font-size: 15px;
+  color: var(--mute);
 }
-.clock .ahead {
-  margin-left: 6px;
-  font-size: 0.75em;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 99px;
-  background: var(--rsv, #f5a524);
-  color: #000;
+.ttnow b {
+  font: 700 28px/1 var(--mono);
+  color: var(--ink);
+  margin-right: 8px;
 }
-
-/* ---- admin time bar and clock dialog ---- */
-.timebar {
+.ttrow .note {
+  margin: 0;
+}
+.ttsteps,
+.ttjump {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  align-items: center;
-  margin: 0 0 14px;
+  align-items: flex-end;
 }
-.ttgrid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0;
+.ttsteps .btn {
+  min-width: 64px; /* day / hour / quarter-hour steps line up as a row of equal keys */
 }
-.ttnow {
-  margin: 0 0 6px;
+.ttjump label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--mute);
 }
-#mbox[data-kind='tt'] input[type='datetime-local'] {
+.ttjump input {
   font: inherit;
-  padding: 6px;
+  padding: 8px;
+}
+@media (max-width: 600px) {
+  .ttsteps .btn {
+    flex: 1 1 28%;
+  }
+  .ttjump label {
+    flex: 1 1 100%;
+  }
 }
 
-/* ---- map at a chosen time ---- */
+/* ---- map at a chosen time: shortcuts, a day and a time, all the same height ---- */
 .viewat {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
-  margin: 0 0 10px;
+  margin: 0 0 12px;
+}
+.viewat .seg button {
+  min-height: 42px;
+  padding: 0 16px;
+}
+.viewat .dd {
+  width: auto;
+  flex: 0 1 auto;
+}
+.viewat .dd:first-of-type {
+  min-width: 150px;
+}
+.viewat .dd + .dd {
+  min-width: 110px;
+}
+/* The "Map shown at …" line is a banner of its own under the controls, not more items in the row. */
+.vanote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-weight: 600;
+  font-size: 14px;
+}
+.vanote:empty {
+  display: none;
+}
+@media (max-width: 600px) {
+  .viewat .seg {
+    flex: 1 1 100%;
+  }
+  .viewat .seg button {
+    flex: 1;
+    padding: 0 8px;
+  }
+  .viewat .dd {
+    flex: 1 1 0;
+  }
 }
 
 /* ---- notices ---- */

@@ -64,3 +64,26 @@ Pure logic goes in `js/core/schedule.js` and `js/core/booking.js` (tested in Nod
       Sign out); simulated-clock tag only for admins. *Test: `layout.test.js`, `utils.test.js` (initialsOf).*
 - [x] G3. **Responsive fixes**: sidebar sticks under the real header height; content centred (no empty strip);
       room under content for the button; map min-width 520px. *Test: `layout.test.js`; screenshots 360-1900px.*
+- [x] G4. **Second polish round**: centred "+" button; header with one language button, read-only time and an amber
+      avatar ring for admins; the brand never truncates; simulated-time controls moved from a dialog to a dashboard
+      panel; lot map asphalt lighter and the aisle about 2/3 as tall; footer no longer under the sidebar.
+      *Test: `layout.test.js`, `lot.test.js`, `schedule.test.js`.*
+- [x] G5. **Third polish round**: map-at-time is a day + time bar (max one week) on the dashboard and the spots page,
+      with its own banner; the header clock jumps admins to the time panel; one select arrow with room;
+      "Show route" and "Reserve this spot" side by side; reservations page no longer leaves an empty grid column.
+      *Test: `booking.test.js` (viewTime), `layout.test.js`, `schedule.test.js`.*
+- [x] G6. **Fourth round**: own dropdown list for every select (always opens under its button, past times disabled);
+      start times are quarter-hour lists (map bar, reservation form, booking dialog); the booking dialog can change the
+      car, the day, the start time and any length in half-hour steps; header clock removed (admin chip while the clock is
+      ahead); the simulated clock no longer survives a reload (it made the whole app show a wrong time);
+      the duplicate "Reserve now" card is gone from the reservations page.
+      *Test: `booking.test.js` (timeSlots, durationOptions, atDayTime), `layout.test.js`; browser smoke run.*
+- [x] G7. **Plate reading on the reservation form**: "Read the plate from a photo" (upload, crop, neural network)
+      fills the plate field; the camera code is now reusable (`GATE_CAM`, `FORM_CAM`, `readFromCamera`). The gate
+      keeps its own reader. Also fixed: our dropdown no longer triggers the browser's list through its `<label>`.
+      *Test: `layout.test.js`; browser smoke run of both readers.*
+- [x] G8. **Plate format check on photo reading**: the reader keeps its position rule (letters at 1, 2, 6, 7; digits at
+      3-5); when it does not find 7 characters the panel says "Not a valid plate" with what was found, and the
+      reservation form does not fill the field. (A first version re-read the characters with no rule and rejected
+      good reads where A looks like 4; that was removed.) *Test: `utils.test.js` (`plateIssue`).*
+- [x] G9. README rewritten to match the app as it is now.

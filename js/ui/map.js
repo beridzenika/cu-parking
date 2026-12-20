@@ -24,23 +24,30 @@ function treesSVG() {
 }
 
 /* Asphalt, kerb lines, lane markings, the building edge and its round tower. */
-const GROUND_SVG = [
-  '<path d="M10 73L465 28V0H515V28H630V73H958V294H10Z" fill="#383b40"/>',
-  '<path d="M10 73L465 28M515 28H630V73H958V294" fill="none" stroke="#d6d8db" stroke-width="2.5"/>',
-  '<path d="M40 168H930M490 6V168" fill="none" stroke="rgb(255 255 255/.3)" stroke-width="2" stroke-dasharray="12 9"/>',
-  '<path d="M0 294H1020V330H0Z" fill="#c4674c"/><path d="M0 311H1020" stroke="#a24f39" stroke-width="2"/>',
-  '<path d="M395 294V232Q395 210 418 210H552Q575 210 575 232V294Z" fill="#c96c50" stroke="#a24f39" stroke-width="2"/>',
-  '<path d="M485 252L418 212M485 252L552 212M485 252L397 262M485 252L573 262M485 252V212" stroke="#a24f39" stroke-width="1.5"/>',
-  '<rect x="470" y="196" width="30" height="16" rx="4" fill="#ffa000"/>',
-  '<text x="485" y="208" text-anchor="middle" font-size="10" font-weight="800" fill="#14161a">CU</text>',
-].join('');
+const GROUND_SVG = (() => {
+  const D = LOWER_SHIFT, wall = 294 - D, towerTop = 210 - D;
+  return [
+    /* Light grey like real asphalt in daylight (it was near black, which looked nothing like the lot). */
+    `<path d="M10 73L465 28V0H515V28H630V73H958V${wall}H10Z" fill="#9a9ea6"/>`,
+    `<path d="M10 73L465 28M515 28H630V73H958V${wall}" fill="none" stroke="#f1f2f4" stroke-width="2.5"/>`,
+    `<path d="M40 ${168 - D / 2}H930M490 6V${168 - D / 2}" fill="none" stroke="rgb(255 255 255/.75)" stroke-width="2" stroke-dasharray="12 9"/>`,
+    `<path d="M0 ${wall}H1020V${wall + 36}H0Z" fill="#c4674c"/><path d="M0 ${wall + 17}H1020" stroke="#a24f39" stroke-width="2"/>`,
+    `<path d="M395 ${wall}V${232 - D}Q395 ${towerTop} 418 ${towerTop}H552Q575 ${towerTop} 575 ${232 - D}V${wall}Z" fill="#c96c50" stroke="#a24f39" stroke-width="2"/>`,
+    `<path d="M485 ${252 - D}L418 ${212 - D}M485 ${252 - D}L552 ${212 - D}M485 ${252 - D}V${212 - D}" stroke="#a24f39" stroke-width="1.5"/>`,
+    `<path d="M485 ${252 - D}L397 ${262 - D}M485 ${252 - D}L573 ${262 - D}" stroke="#a24f39" stroke-width="1.5"/>`,
+    `<rect x="470" y="${196 - D}" width="30" height="16" rx="4" fill="#ffa000"/>`,
+    `<text x="485" y="${208 - D}" text-anchor="middle" font-size="10" font-weight="800" fill="#14161a">CU</text>`,
+  ].join('');
+})();
 
 /* Words on the map (translated, so this part depends on the language). */
 function captionsSVG() {
   const building = `font-size="11" font-weight="700" fill="#fff" opacity=".85"`;
+  const BLD_Y = 324 - LOWER_SHIFT;                           // the label sits on the building strip
   const gate = `text-anchor="middle" font-size="9" font-weight="800" fill="#fff"`;
   return (
-    `<text x="200" y="324" ${building}>${esc(t('bld'))}</text><text x="660" y="324" ${building}>${esc(t('bld'))}</text>` +
+    `<text x="200" y="${BLD_Y}" ${building}>${esc(t('bld'))}</text>` +
+    `<text x="660" y="${BLD_Y}" ${building}>${esc(t('bld'))}</text>` +
     `<rect x="525" y="34" width="66" height="32" rx="4" fill="#336699" stroke="#fff" stroke-width="1.5"/>` +
     `<text x="558" y="47" ${gate}>${esc(t('in'))} ↓</text><text x="558" y="60" ${gate}>${esc(t('out'))} ↑</text>`
   );

@@ -4,6 +4,9 @@
   grid-template-columns: 240px minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   min-height: 100vh;
+  /* The sidebar column's background and divider are painted here, not by the sticky nav itself:
+     a nav as tall as the screen would push the footer away or sit on top of it. */
+  background: linear-gradient(to right, var(--panel) 239px, var(--line) 239px 240px, transparent 240px);
 }
 
 .top {
@@ -27,18 +30,14 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  flex: 1 1 auto;
+  flex: none; /* the name is always shown in full; the subtitle is what gives way (see the media queries) */
+  margin-right: auto;
   color: inherit;
   text-decoration: none;
-}
-.brand > span:last-child {
-  min-width: 0;
 }
 .brand b,
 .brand small {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .brand b {
@@ -66,25 +65,23 @@
     inset 0 0 0 5px #fff;
 }
 
-/* ---- clock (middle) ---- */
-.clock {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* ---- simulated-time chip: only while an admin has moved the clock; it jumps to the controls ---- */
+.simchip {
   flex: none;
+  margin-right: 4px;
+  padding: 6px 12px;
+  border: 1px dashed var(--accent);
+  border-radius: 999px;
+  background: rgb(255 160 0/0.14);
+  color: #ffd27a;
+  font: 700 12px/1 var(--font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   white-space: nowrap;
+  cursor: pointer;
 }
-.clock b {
-  font: 700 22px/1 var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-.clock small {
-  color: #b9c6dc;
-  font-size: 13px;
-}
-/* Only administrators can move the clock, so only they need to be told it is simulated. */
-body:not([data-role='admin']) .clock .tag.sim {
-  display: none;
+.simchip:hover {
+  background: rgb(255 160 0/0.28);
 }
 
 /* ---- tools (right): language, theme, account ---- */
@@ -94,17 +91,23 @@ body:not([data-role='admin']) .clock .tag.sim {
   align-items: center;
   flex: none;
 }
-.top .seg {
+.langbtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255/0.35);
+  border-radius: 999px;
   background: transparent;
-  border-color: rgb(255 255 255/0.35);
-}
-.top .seg button {
   color: #fff;
-  letter-spacing: 0.06em;
+  font: 700 13px/1 var(--font);
+  letter-spacing: 0.05em;
+  cursor: pointer;
 }
-.top .seg button.on {
-  background: var(--accent);
-  color: var(--cu-navy);
+.langbtn:hover {
+  border-color: #fff;
 }
 .top .iconbtn {
   color: #fff;
@@ -150,6 +153,14 @@ body:not([data-role='admin']) .clock .tag.sim {
   background: var(--accent);
   color: var(--cu-navy);
   font-size: 11px;
+  flex: none;
+  /* letter-spacing leaves a trailing gap after the last letter, so the right side is trimmed to match */
+  padding: 3px calc(8px - 0.04em) 3px 8px;
+}
+/* An administrator is recognisable at any width: the avatar wears an amber ring. */
+body[data-role='admin'] .avatar {
+  box-shadow: 0 0 0 2px var(--header), 0 0 0 4px var(--accent);
+  margin: 2px;
 }
 .acctbtn .chev {
   flex: none;
@@ -188,12 +199,11 @@ body:not([data-role='admin']) .clock .tag.sim {
 }
 
 nav.side {
-  background: var(--panel);
-  border-right: 1px solid var(--line);
   padding: 16px 10px;
   position: sticky;
   top: var(--toph, 64px); /* set from the real header height in js/ui/render.js */
-  height: calc(100vh - var(--toph, 64px));
+  align-self: start;
+  max-height: calc(100vh - var(--toph, 64px));
   overflow: auto;
   display: flex;
   flex-direction: column;
@@ -265,6 +275,8 @@ main {
 }
 
 .foot {
+  position: relative; /* paints over the sidebar column */
+  z-index: 26;
   grid-column: 1/-1;
   background: var(--header);
   color: #c6d1e3;
@@ -281,13 +293,14 @@ main {
 }
 
 @media (max-width: 1100px) {
-  .clock .tag.sim {
-    display: none;
+  .brand small {
+    display: none; /* the subtitle goes first when the header gets tight */
   }
 }
 @media (max-width: 900px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
+    background: none;
   }
   .top {
     position: relative;
@@ -295,10 +308,11 @@ main {
   nav.side {
     position: sticky;
     top: 0;
-    height: auto;
+    align-self: auto;
+    max-height: none;
     flex-direction: row;
     overflow-x: auto;
-    border-right: 0;
+    background: var(--panel);
     border-bottom: 1px solid var(--line);
     padding: 6px 10px;
     z-index: 25;
@@ -318,27 +332,22 @@ main {
 }
 @media (max-width: 700px) {
   .top {
-    gap: 8px 10px;
+    gap: 8px;
   }
-  .brand small,
-  .clock small,
   .acctname,
   .acctbtn .tag {
-    display: none;
+    display: none; /* the avatar (with its amber ring for admins) carries the identity */
   }
   .acctbtn {
     padding-right: 8px;
   }
-}
-@media (max-width: 600px) {
   .brand b {
-    display: none; /* the P sign is enough; the room goes to the controls */
+    font-size: 16px;
   }
-  .clock b {
-    font-size: 19px;
-  }
-  .clock {
-    gap: 6px;
+  .psign {
+    width: 36px;
+    height: 36px;
+    font-size: 22px;
   }
 }
 @media (max-width: 400px) {
@@ -349,11 +358,34 @@ main {
   .tools {
     gap: 6px;
   }
-  .top .seg button {
-    padding: 0 8px;
+  .langbtn {
+    padding: 0 9px;
+  }
+  .langbtn svg,
+  .acctbtn .chev {
+    display: none;
   }
   .brand {
-    gap: 0;
+    gap: 8px;
+  }
+  .simchip {
+    padding: 6px 8px;
+  }
+  .brand b {
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  .psign {
+    width: 32px;
+    height: 32px;
+    font-size: 20px;
+  }
+  .top .iconbtn {
+    width: 36px;
+    height: 36px;
+  }
+  .langbtn {
+    height: 36px;
   }
 }
 @media (min-width: 901px) {

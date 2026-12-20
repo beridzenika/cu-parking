@@ -82,7 +82,8 @@ RV.dashboard = () => {
     ['p', t('entries_today'), entriesToday, t('since_mid')],
   ].map(kpiHTML).join('');
 
-  $('#map-dash').innerHTML = lotHTML({ route: ROUTE });
+  renderViewAt();
+  $('#map-dash').innerHTML = lotHTML({ at: viewAtNow(), route: ROUTE });
   $$('.lg').forEach(e => (e.innerHTML = legendHTML()));
 
   // Forecast (model) against what has really happened today.

@@ -141,8 +141,10 @@ test('costs, activity log and simulation controls are not on the public dashboar
   assert.ok(!section('<header', '</header>').includes('data-clock'));
   assert.ok(!section('<nav', '</nav>').includes('resetBtn'));
   const admin = html.slice(html.indexOf('id="v-admin"'));
-  for (const id of ['id="evs"', 'id="simBtn"', 'id="wSel"', 'id="examChk"', 'id="resetBtn"', 'data-clock="15"'])
+  for (const id of ['id="evs"', 'id="simBtn"', 'id="wSel"', 'id="examChk"', 'id="resetBtn"'])
     assert.ok(admin.includes(id), id + ' missing from the admin view');
+  // The clock panel is on the dashboard but marked admin-only (hidden and refused for users).
+  assert.match(dash, /id="timebar"[^>]*data-admin/);
 });
 test('admin-only widgets inside shared screens are marked: optimizer, NLP debug, role picker, arrivals tag', () => {
   const marked = id => assert.match(html, new RegExp(`id="${id}"[^>]*data-admin|data-admin[^>]*id="${id}"`), id);
@@ -160,8 +162,8 @@ test('adminActionFor maps each admin-only control to its action and leaves ordin
     [{ id: 'optBtn' }, 'optimize'], [{ data: { runopt: '' } }, 'optimize'],
     [{ id: 'inBtn' }, 'gate'], [{ id: 'outBtn' }, 'gate'], [{ id: 'readBtn' }, 'gate'], [{ id: 'genPlate' }, 'gate'],
     [{ data: { confirm: 'AA-111-AA' } }, 'gate'], [{ data: { pay: 'AA-111-AA' } }, 'gate'], [{ data: { dopay: 'x' } }, 'gate'],
-    [{ id: 'clockBtn' }, 'clock'], [{ data: { clock: '15' } }, 'clock'], [{ data: { clockreal: '' } }, 'clock'],
-    [{ data: { clockgo: '' } }, 'clock'], [{ data: { ttopen: '' } }, 'clock'],
+    [{ id: 'simChip' }, 'clock'], [{ data: { clock: '15' } }, 'clock'], [{ data: { clockreal: '' } }, 'clock'],
+    [{ data: { clockgo: '' } }, 'clock'],
     [{ id: 'simBtn' }, 'simulate'],
     [{ id: 'resetBtn' }, 'reset'], [{ data: { doreset: '' } }, 'reset'],
     [{ id: 'addBand' }, 'tariff'], [{ data: { delband: '2' } }, 'tariff'],

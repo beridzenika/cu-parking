@@ -1,9 +1,11 @@
 /* View: parking spots */
 .filters {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
   gap: 12px;
 }
-.filters label {
-  min-width: 180px;
+@media (max-width: 500px) {
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
 }

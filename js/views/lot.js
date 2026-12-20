@@ -60,6 +60,7 @@ function spotInfoHTML(id) {
     .sort((a, b) => a.start - b.start);
   const visible = admin ? upcoming : upcoming.filter(r => Access.ownsReservation(ME, r));
   const seeCar = session && (admin || Access.ownsReservation(ME, session));
+  const offer = ROLE === 'user' ? spotOffer(id) : { button: '', note: '' };   // "Reserve this spot" sits beside "Show route"
   const routeNote =
     ROUTE && ROUTE.spot === id ? `<p class="note">${t('route_note', { n: ROUTE.len - 1, e: ROUTE.explored })}</p>` : '';
 
@@ -67,8 +68,8 @@ function spotInfoHTML(id) {
     <dl class="kv"><dt>${t('type')}</dt><dd>${typeLab(sp.type)}</dd>
     <dt>${t('walk')}</dt><dd>${t('walk_v', { m: metres(id) })}</dd>
     ${seeCar ? carRowsHTML(session, tm) : ''}${bookingRowsHTML(visible, admin)}</dl>
-    <div class="acts"><button class="btn" type="button" data-route="${id}">${t('show_route')}</button></div>
-    ${ROLE === 'user' ? spotOfferHTML(id) : ''}${routeNote}`;
+    <div class="acts spotacts"><button class="btn" type="button" data-route="${id}">${t('show_route')}</button>${offer.button}</div>
+    ${offer.note}${routeNote}`;
 }
 
 /* ================= CLICKS AND INPUTS ================= */

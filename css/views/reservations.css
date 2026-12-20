@@ -37,3 +37,36 @@
   font-weight: 700;
   text-transform: uppercase;
 }
+
+/* "Read the plate from a photo": folded away until wanted, so the form stays short. */
+.platescan {
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.platescan summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+}
+.platescan[open] summary {
+  margin-bottom: 12px;
+}
+
+/* A plate that is not AB-123-CD: asks "are you sure?" instead of refusing it. */
+.oddplate {
+  display: grid;
+  gap: 6px;
+  border-left: 3px solid var(--accent);
+  background: var(--sunk);
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+.oddplate .warn {
+  margin: 0;
+}

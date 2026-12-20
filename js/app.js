@@ -18,8 +18,8 @@ function toggleTheme() {
 /* Clicks that belong to no single screen. Returns true when handled. */
 function appClick(btn) {
   const d = btn.dataset;
-  if (d.lang) {
-    S.lang = d.lang;
+  if (btn.id === 'langBtn') {
+    S.lang = S.lang === 'ka' ? 'en' : 'ka';
     applyI18n();
     render();
   } else if (btn.id === 'themeBtn') toggleTheme();
@@ -79,6 +79,8 @@ function bind() {
   bindAdmin();
   bindChat();
   bindAiLab();
+  bindBooking();
+  bindDropdowns();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderTop);
   window.addEventListener('resize', () =>
     document.documentElement.style.setProperty('--toph', $('#top').offsetHeight + 'px'),

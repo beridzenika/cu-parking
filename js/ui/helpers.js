@@ -61,6 +61,34 @@ function fillSel(sel, arr, lab) {
   el.innerHTML = opts(arr, v || arr[0], lab);
   if (v && arr.map(String).includes(v)) el.value = v;
 }
+/* The days a person can pick: today and the next six, as [index, label]. */
+function dayChoices() {
+  const first = dayStart(now());
+  return Array.from({ length: Booking.MAX_DAYS_AHEAD }, (_, i) => {
+    const d = new Date(first + i * DAY + 12 * HOUR);
+    const label = i < 2 ? dlabel(d.getTime()) : t('dow_' + d.getDay()) + ' ' + pad(d.getDate()) + '.' + pad(d.getMonth() + 1);
+    return [i, label];
+  });
+}
+
+/* Fill a <select> with a day's quarter-hour start times. Times that have passed stay in the list but are
+   disabled, so they cannot be chosen. Keeps the current choice while it is still allowed; `allowNow` adds a
+   "Now" entry (today only). Returns the chosen value ('' when nothing is left today). */
+function fillTimeSelect(select, dayIndex, { allowNow = false, fallback = '09:00' } = {}) {
+  const previous = select.value;
+  const slots = Booking.timeSlots(dayIndex, now());
+  const option = (value, label, off) => `<option value="${value}"${off ? ' disabled' : ''}>${label}</option>`;
+  const html = (allowNow ? option('now', t('pk_now')) : '') + slots.map(s => option(s.value, s.value, s.past)).join('');
+  if (select.dataset.sig !== html) {          // untouched lists are not rewritten (an open dropdown would jump)
+    select.innerHTML = html;
+    select.dataset.sig = html;
+  }
+  const open = value => [...select.options].some(o => o.value === value && !o.disabled);
+  const firstOpen = (slots.find(s => !s.past) || {}).value || '';
+  select.value = open(previous) ? previous : allowNow ? 'now' : open(fallback) ? fallback : firstOpen;
+  return select.value;
+}
+
 function toast(msg) {
   const e = $('#toast');
   e.textContent = msg;

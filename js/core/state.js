@@ -77,7 +77,9 @@ function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (!isUsableState(saved)) return null;
-    saved.offset = Schedule.shiftOffset(saved.offset, 0);   // the clock never reads before real time
+    /* The simulated clock is a demo tool, not saved data: a saved offset made everyone (users too) see a
+       wrong time after a reload with nothing on screen to explain it. Every start is real time. */
+    saved.offset = 0;
     return saved;
   } catch (e) {
     return null;   // unreadable JSON or blocked storage

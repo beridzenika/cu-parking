@@ -91,7 +91,7 @@ test('a person holds at most five upcoming bookings', () => {
 
 test('doEntry rejects a malformed plate and admits a known car to an allowed bay', () => {
   const { app } = setup();
-  assert.deepEqual(app.run(`doEntry('hello', 1)`).err, 'bad_plate');
+  assert.deepEqual(app.run(`doEntry('!!', 1)`).err, 'bad_plate');
   const out = app.run(`(() => { const o = doEntry('GG-104-ST', 1); return { d: o.f.decision, spot: o.spot }; })()`);
   assert.equal(out.d, 'admit');
   assert.equal(app.run(`SP['${out.spot}'].type`), 'reg');
@@ -116,7 +116,7 @@ test('arriving with a booking uses the booked bay and marks it arrived', () => {
 test('exit: unknown car has no quote; paying closes the stay and completes the booking', () => {
   const { app, draft, reserve } = setup();
   assert.equal(app.run(`exitQuote('GG-104-ST').err`), 'not_inside');
-  assert.equal(app.run(`exitQuote('nope').err`), 'bad_plate');
+  assert.equal(app.run(`exitQuote('!!').err`), 'bad_plate');
   reserve(draft({ start: app.clock.ms + MIN }));
   app.exec(`doEntry('GG-104-ST', 1)`);
   app.clock.ms += 3 * HOUR;
@@ -207,4 +207,31 @@ test('a user cannot book a car registered to somebody else, and an unknown owner
 test('a user may book a car that belongs to nobody (a guest\'s car)', () => {
   const { draft, reserve } = setup();
   assert.equal(reserve(draft({ owner: NINO, plate: 'AB-123-CD' })).ok, true);
+});
+
+/* ---------- foreign and custom plates ---------- */
+
+test('a foreign plate can enter, as a guest, and is stored in its plain form', () => {
+  const { app } = setup();
+  const out = app.run(`(() => { const o = doEntry('abc-1234', 1); return { d: o.f.decision, p: o.plate }; })()`);
+  assert.equal(out.d, 'admit');
+  assert.equal(out.p, 'ABC1234');
+  assert.equal(app.run(`activeSes('ABC1234') != null`), true);
+  assert.equal(app.run(`exitQuote('ABC 1234').err`), undefined, 'typed another way, it is the same car');
+});
+
+test('a foreign plate can be booked', () => {
+  const { app, draft, reserve } = setup();
+  assert.equal(reserve(draft({ plate: 'ABC1234' })).ok, true);
+});
+
+test('plateNeedsConfirm: ask "are you sure?" only for an unfamiliar plate that is not AB-123-CD', () => {
+  const { app, draft, reserve } = setup();
+  const ask = plate => app.run(`plateNeedsConfirm(${JSON.stringify(plate)})`);
+  assert.equal(ask('AB-123-CD'), false, 'usual format');
+  assert.equal(ask('GG-104-ST'), false, 'registered car');
+  assert.equal(ask('abc 1234'), true, 'foreign plate nobody knows');
+  assert.equal(ask('!!'), false, 'not a plate at all: refused elsewhere, not asked about');
+  reserve(draft({ plate: 'ABC1234' }));
+  assert.equal(ask('ABC-1234'), false, 'it already has a booking, so it was confirmed once');
 });

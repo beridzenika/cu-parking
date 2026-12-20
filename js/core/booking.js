@@ -26,6 +26,41 @@
     return d.getTime();
   }
 
+  /* The moment for "show the map at…": `dayIndex` days from today at "HH:MM" (local time).
+     Null unless it is later than now and inside the bookable week (so nobody picks 2030). */
+  function viewTime(dayIndex, hhmm, nowMs) {
+    const ms = atDayTime(dayIndex, hhmm, nowMs);
+    return ms !== null && ms > nowMs && ms < windowEnd(nowMs) ? ms : null;
+  }
+
+  /* `dayIndex` days from today at "HH:MM" (local time), or null for anything that is not a time of day. */
+  function atDayTime(dayIndex, hhmm, nowMs) {
+    const m = /^(\d{2}):(\d{2})$/.exec(hhmm || '');
+    if (!m || !Number.isInteger(dayIndex) || dayIndex < 0 || +m[1] > 23 || +m[2] > 59) return null;
+    const d = new Date(nowMs);
+    d.setHours(+m[1], +m[2], 0, 0);
+    d.setDate(d.getDate() + dayIndex);
+    return d.getTime();
+  }
+
+  /* The quarter-hour start times of a day (`dayIndex` days from today), each flagged `past` when it is not
+     later than now. The page lists the past ones but disables them, so they cannot be picked. */
+  function timeSlots(dayIndex, nowMs, stepMinutes = 15) {
+    if (!Number.isInteger(dayIndex) || dayIndex < 0 || dayIndex >= MAX_DAYS_AHEAD) return [];
+    const slots = [];
+    for (let minute = 0; minute < 24 * 60; minute += stepMinutes) {
+      const d = new Date(nowMs);
+      d.setDate(d.getDate() + dayIndex);
+      d.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
+      slots.push({ value: timeValue(d.getTime()), ms: d.getTime(), past: d.getTime() <= nowMs });
+    }
+    return slots;
+  }
+
+  /* Every stay length the person may choose, in hours: 0.5, 1, 1.5 ... up to the longest allowed. */
+  const durationOptions = () =>
+    Array.from({ length: MAX_STAY / (30 * MIN) }, (_, i) => (i + 1) / 2);
+
   /* ---------- validation ---------- */
   /* Check a booking request. Returns { ok: true } or { ok: false, reason } where reason is one of
      bad_plate | bad_range | past | too_short | too_long | too_far
@@ -85,7 +120,7 @@
 
   const api = {
     MIN_STAY, MAX_STAY, MAX_DAYS_AHEAD, DURATIONS,
-    floorMinute, earliestStart, timeValue, validate, startOptions, needsFor, costOf, summarize,
+    floorMinute, earliestStart, timeValue, viewTime, atDayTime, timeSlots, durationOptions, validate, startOptions, needsFor, costOf, summarize,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Booking = api;

@@ -37,7 +37,7 @@
   const ADMIN_CONTROLS = Object.freeze({
     optimize: { ids: ['optBtn'],                                   data: ['runopt'] },
     gate:     { ids: ['inBtn', 'outBtn', 'readBtn', 'genPlate'],   data: ['confirm', 'pay', 'dopay'] },
-    clock:    { ids: ['clockBtn'],                                 data: ['clock', 'clockreal', 'clockgo', 'ttopen'] },
+    clock:    { ids: ['simChip'],                                  data: ['clock', 'clockreal', 'clockgo'] },
     simulate: { ids: ['simBtn'],                                   data: [] },
     reset:    { ids: ['resetBtn'],                                 data: ['doreset'] },
     tariff:   { ids: ['addBand'],                                  data: ['delband'] },

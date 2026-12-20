@@ -73,6 +73,14 @@ function reassignBlocked(tm) {
 
 /* ================= GATE: ENTRY AND EXIT ================= */
 
+/* Should a person be asked "are you sure?" about this plate? Yes when it is not the usual Georgian format and the
+   car is unfamiliar (not registered and without a booking). Foreign and custom plates are allowed, never refused. */
+function plateNeedsConfirm(plate0) {
+  const plate = normPlate(plate0);
+  if (!plate || isStandardPlate(plate) || S.veh[plate]) return false;
+  return !S.res.some(r => r.plate === plate && r.status === 'booked');
+}
+
 /* A car arrives. `conf` is how sure the plate reader was (0..1), `force` is an admin confirming a doubtful read.
    Returns the decision, the rules that fired and, when admitted, the route (the page decides to draw it). */
 function doEntry(plate0, conf, force) {

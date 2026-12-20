@@ -41,3 +41,13 @@ test('A* finds a path as short as uniform-cost search but looks at fewer cells',
 test('there is no route to a blocked goal', () => {
   assert.equal(app.run('astar([0, 24], [0, 0])'), null);
 });
+
+/* The aisle between the tree-side bays (A, B) and the building bays (C, D) was wider than in the real lot. */
+test('the aisle between the upper and lower bay rows is narrow, and the lot is shorter for it', () => {
+  const app = loadApp({ now: Date.UTC(2026, 0, 5, 9, 0) });
+  const rows = app.run(`SPOTS.map(s => ({ id: s.id, z: s.z, top: s.cy - s.L / 2, bottom: s.cy + s.L / 2 + s.W / 2 }))`);
+  const lowestUpper = Math.max(...rows.filter(r => r.z === 'A' || r.z === 'B').map(r => r.bottom));
+  const highestLower = Math.min(...rows.filter(r => r.z === 'C' || r.z === 'D').map(r => r.top));
+  assert.ok(highestLower - lowestUpper <= 80, `aisle is ${highestLower - lowestUpper} units`);
+  assert.ok(app.run('VH') <= 300, 'the map is shorter than the original 330');
+});

@@ -119,6 +119,13 @@
   display: grid;
   gap: 18px;
 }
+.g2.start {
+  align-items: start; /* cards of different heights keep their own height instead of stretching */
+}
+/* An empty notices list must not leave a gap in the page's vertical rhythm. */
+.notices:empty {
+  display: none;
+}
 .g2 {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
 }
@@ -147,7 +154,12 @@
 .row3 {
   display: grid;
   gap: 10px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  grid-template-columns: 1fr 1.3fr 0.9fr; /* date, start (needs room for "12:25 AM"), hours */
+}
+@media (max-width: 400px) {
+  .row3 {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 .chk {
   display: flex;
@@ -493,4 +505,98 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Buttons at the end of a card's content get air above them, and a refusal message does not touch the edge. */
+.card .kv + .acts,
+.card .acts + .lerr,
+.card .acts + .note {
+  margin-top: 16px;
+}
+.card .lerr {
+  margin-top: 14px;
+}
+.spotacts {
+  gap: 10px; /* "Show route" and "Reserve this spot" side by side */
+}
+
+/* ---- dropdown (js/ui/dropdown.js): a button with a list that opens right under it ---- */
+.dd {
+  position: relative;
+  width: 100%;
+}
+.dd-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.dd-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 40px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  /* two small triangles make the arrow, with room on the right */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--mute) 50%),
+    linear-gradient(135deg, var(--mute) 50%, transparent 50%);
+  background-repeat: no-repeat;
+  background-position:
+    calc(100% - 21px) center,
+    calc(100% - 15px) center;
+  background-size: 6px 6px;
+}
+.dd-btn:hover,
+.dd-btn[aria-expanded='true'] {
+  border-color: var(--blue);
+}
+.dd-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.dd-list {
+  position: fixed;
+  z-index: 70; /* above dialogs (50) and the toast (60) */
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgb(9 20 42/0.28);
+}
+.dd-list li {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dd-list li.active,
+.dd-list li:hover:not([aria-disabled]) {
+  background: var(--sunk);
+}
+.dd-list li[aria-selected='true'] {
+  font-weight: 700;
+  color: var(--cu-blue);
+}
+.dd-list li[aria-disabled] {
+  opacity: 0.38;
+  cursor: not-allowed; /* a time that has passed: listed, but it cannot be chosen */
+  text-decoration: line-through;
 }

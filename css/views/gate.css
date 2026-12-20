@@ -5,12 +5,67 @@
   overflow: hidden;
   margin-top: 12px;
   touch-action: none;
+  display: flex;                /* the photo is centred... */
+  justify-content: center;
 }
-#cam {
+/* ...and capped in height, so a tall phone photo cannot push everything down the page. */
+#cam,
+#rfCam {
   display: block;
-  width: 100%;
+  width: auto;
   height: auto;
+  max-width: 100%;
+  max-height: var(--cam-max, 260px);
   cursor: crosshair;
+}
+#rfCam {
+  --cam-max: 190px;
+}
+
+/* Photo and reading side by side when the card is wide enough (a container query: the same layout works in the
+   full-width gate card and in the narrower booking form), stacked otherwise. */
+.readcard,
+.platescan {
+  container-type: inline-size;
+}
+.readgrid {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+  margin-top: 12px;
+}
+.readgrid .camwrap {
+  margin-top: 0;
+}
+.readgrid .ocr {
+  margin-top: 0;
+}
+/* In the narrow booking form the reading stacks under the photo, so keep it short. */
+.platescan .ocr {
+  gap: 8px;
+}
+.platescan .ocr canvas.ocrdbg {
+  width: auto;
+  max-width: 100%;
+  max-height: 64px;
+}
+.readpic .acts {
+  margin-top: 10px;
+}
+/* Nothing read yet: keep the column as a quiet placeholder so the layout does not jump when a reading appears. */
+.readgrid > div:empty {
+  display: none;
+}
+@container (min-width: 620px) {
+  .readgrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .readgrid > div:empty {
+    display: block;
+    min-height: 140px;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+  }
 }
 .ocr {
   display: grid;

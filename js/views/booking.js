@@ -1,6 +1,6 @@
 /* View: the booking dialog. Every way of booking opens this same two-step dialog:
-     1. Review:  pick a spot (suggested one, other free ones, or click the map), see the time, price and rules.
-                 Nothing is booked yet.
+     1. Review:  change the car, pick any day, start time and length, pick a spot (suggested one, other free
+                 ones, or click the map), see the price and rules. Nothing is booked yet.
      2. Booked:  a clear "you are booked" screen with the spot, time and price, and a "show on map" button.
    Entry points: the "Reserve now" buttons, the booking form, a free bay on the map, and the chat assistant.
    The rules (no past starts, limits, cost totals) live in js/core/booking.js and js/core/schedule.js (unit-tested). */
@@ -99,21 +99,23 @@ function renderNotices() {
 
 /* What to show in a bay's popup for a normal user: a reserve button, or the reason it cannot be booked.
    When the map is showing a later time, the booking would start then. */
-function spotOfferHTML(id) {
+function spotOffer(id) {
+  const none = { button: '', note: '' };
   const base = bookingBase();
-  if (!base) return '';
+  if (!base) return none;
   const at = viewAtNow(), start = at || Booking.earliestStart(now());
   const draft = { ...base, start, end: start + 2 * HOUR };
   const status = spotStatus(id, at);
   const why = status.st === 'o' ? 'occ' : spotCheck(id, draft);
-  if (!why) return `<div class="acts"><button class="btn pri" type="button" data-reservespot="${id}">${t('bk_reserve_spot')}</button></div>`;
-  return `<p class="lerr" role="status">${t('bk_cant_' + why, { s: id, ty: typeLab(SP[id].type) })}</p>`;
+  if (!why) return { button: `<button class="btn pri" type="button" data-reservespot="${id}">${t('bk_reserve_spot')}</button>`, note: '' };
+  return { button: '', note: `<p class="lerr" role="status">${t('bk_cant_' + why, { s: id, ty: typeLab(SP[id].type) })}</p>` };
 }
 
 /* ================= THE DIALOG ================= */
 
 function openBooking({ base = bookingBase(), start = null, hours = 2, spot = null, startKey = 'now' } = {}) {
   if (!base || !base.plate) { toast(t('err_bad_plate')); location.hash = 'reservations'; return; }
+  fillPlateList();
   Object.assign(BK, { base, startKey: start == null ? 'now' : startKey, start, hours, spot, type: 'all', stage: 'review', res: null });
   renderBooking('[data-bkconfirm]');
   $('#modal').hidden = false;
@@ -126,7 +128,9 @@ function renderBooking(focus) {
   $('#mbox').classList.add('wide');
   $('#mbox').dataset.kind = 'bk';
   $('#mbox').innerHTML = BK.stage === 'done' ? doneHTML() : reviewHTML();
-  const target = focus && $('#mbox ' + focus);
+  syncDropdowns();
+  let target = focus && $('#mbox ' + focus);
+  if (target && target.matches('select')) target = $('.dd-btn', target.closest('.dd'));
   (target || $('#mbox button')).focus();
 }
 
@@ -142,6 +146,38 @@ function typeChipsHTML(allowed, free) {
   return `<div class="seg" role="group">${chips.join('')}</div>${locked.length ? `<p class="note" style="margin:6px 0 0">🔒 ${locked.join(' · ')}</p>` : ''}`;
 }
 
+/* ---------- the pickers ---------- */
+
+/* Day and start time as two lists. Times that have passed are listed but disabled. A start that is not on the
+   quarter hour (the "Now" shortcut, 10:23) is added to its list so the current choice is always shown. */
+function startPickHTML(startMs) {
+  const dayIndex = clamp(Math.round((dayStart(startMs) - dayStart(now())) / DAY), 0, Booking.MAX_DAYS_AHEAD - 1);
+  const days = dayChoices().map(([i, label]) => `<option value="${i}"${i === dayIndex ? ' selected' : ''}>${label}</option>`).join('');
+  const current = Booking.timeValue(startMs);
+  const slots = Booking.timeSlots(dayIndex, now());
+  if (!slots.some(s => s.value === current)) {
+    slots.push({ value: current, past: false });
+    slots.sort((a, b) => (a.value < b.value ? -1 : 1));
+  }
+  const times = slots.map(s =>
+    `<option value="${s.value}"${s.past ? ' disabled' : ''}${s.value === current ? ' selected' : ''}>${s.value}</option>`).join('');
+  return `<div class="bkpick"><select id="bkDay" aria-label="${esc(t('date'))}">${days}</select>`
+    + `<select id="bkTime" aria-label="${esc(t('start'))}">${times}</select></div>`;
+}
+
+/* Any stay length in half-hour steps (the shortcut buttons stay for the usual ones). */
+function hoursPickHTML() {
+  const options = Booking.durationOptions();
+  if (!options.includes(BK.hours)) options.push(BK.hours), options.sort((a, b) => a - b);
+  return `<select id="bkHours" aria-label="${esc(t('hours'))}">` + options.map(h =>
+    `<option value="${h}"${h === BK.hours ? ' selected' : ''}>${t('bk_dur', { h })}</option>`).join('') + '</select>';
+}
+
+/* The car: type or pick another plate. */
+const plateFieldHTML = plate =>
+  `<label class="bkplate"><span>${t('plate')}</span><input id="bkPlate" list="plates" maxlength="14" autocomplete="off" value="${esc(plate)}"></label>` +
+  (plateNeedsConfirm(plate) ? `<p class="warn">${t('plate_odd_short')}</p>` : '');
+
 function reviewHTML() {
   const d = bkDraft(), check = Booking.validate(d, now());
   const problem = check.ok ? bookingProblem(d) : null;                       // conflict | inside | limit
@@ -155,7 +191,6 @@ function reviewHTML() {
   const startChips = Booking.startOptions(now()).map(o => chip('bkstart', o.key, t('bk_s_' + o.key), BK.startKey === o.key));
   if (BK.startKey === 'custom') startChips.unshift(chip('bkstart', 'custom', when(d.start), true));
   const durChips = Booking.DURATIONS.map(h => chip('bkdur', h, t('bk_dur', { h }), BK.hours === h));
-  if (!Booking.DURATIONS.includes(BK.hours)) durChips.push(chip('bkdur', BK.hours, t('bk_dur', { h: BK.hours }), true));
 
   const problems = [];
   if (!check.ok) problems.push(bkErrText(check));
@@ -174,8 +209,9 @@ function reviewHTML() {
 
   return `<h2>${t('bk_title')}</h2>
   <div class="bkgrid"><div class="bkcol">
-   <div class="bkrow"><span>${t('bk_start')}</span><div class="seg" role="group">${startChips.join('')}</div></div>
-   <div class="bkrow"><span>${t('bk_duration')}</span><div class="seg" role="group">${durChips.join('')}</div></div>
+   ${plateFieldHTML(d.plate)}
+   <div class="bkrow"><span>${t('bk_start')}</span><div class="seg" role="group">${startChips.join('')}</div>${startPickHTML(d.start)}</div>
+   <div class="bkrow"><span>${t('bk_duration')}</span><div class="bkdur"><div class="seg" role="group">${durChips.join('')}</div>${hoursPickHTML()}</div></div>
    <div class="bkrow"><span>${t('bk_type')}</span>${typeChipsHTML(allowed, free)}</div>
    <div class="bkrow"><span>${t('bk_choose')}</span><div class="seg wrap" role="group">${spotChips}</div>${more}</div>
    ${summaryHTML(d, spot, fee)}
@@ -229,6 +265,50 @@ function showBookingOnMap(r) {
   ROUTE = routeTo(r.spot);
   closeModal();
   if (location.hash === '#lot') render(); else location.hash = 'lot';
+}
+
+/* ================= CHANGES INSIDE THE DIALOG ================= */
+
+/* Another car: the booking rules follow the car (a user may only book their own; its record sets the needs). */
+function changeBookingPlate(raw) {
+  const plate = normPlate(raw);
+  const user = ROLE === 'user';
+  if (!plate) { toast(t('err_bad_plate')); renderBooking(); return; }                       // puts the old plate back
+  if (user && !Access.canBookPlate(ME, plate, DIRECTORY)) { toast(t('bot_plate_taken')); renderBooking(); return; }
+  const vehicle = S.veh[plate];
+  BK.base = {
+    ...BK.base, plate, name: vehicle ? vehicle.name : '',
+    role: user ? ME.role : vehicle ? vehicle.role : BK.base.role,
+    needs: user ? Booking.needsFor(vehicle) : vehicle ? Booking.needsFor(vehicle) : BK.base.needs,
+  };
+  BK.spot = null;                                                                           // the old bay may not suit this car
+  renderBooking('#bkPlate');
+}
+
+/* A new day keeps the time when it is still allowed, else takes the first open one (09:00 if possible). */
+function changeBookingStart(dayChanged) {
+  const day = +$('#bkDay').value;
+  let time = $('#bkTime').value;
+  if (dayChanged) {
+    const open = Booking.timeSlots(day, now()).filter(s => !s.past);
+    if (!open.some(s => s.value === time)) time = (open.find(s => s.value === '09:00') || open[0] || {}).value || '';
+  }
+  const start = Booking.atDayTime(day, time, now());
+  if (start !== null) Object.assign(BK, { startKey: 'custom', start });
+  renderBooking('#bkTime');
+}
+
+function bookingChange(el) {
+  if (BK.stage !== 'review') return;
+  if (el.id === 'bkDay' || el.id === 'bkTime') changeBookingStart(el.id === 'bkDay');
+  else if (el.id === 'bkHours') { BK.hours = +el.value; renderBooking('#bkHours'); }
+  else if (el.id === 'bkPlate') changeBookingPlate(el.value);
+}
+
+function bindBooking() {
+  document.addEventListener('change', e => {
+    if (e.target.closest && e.target.closest('#mbox')) bookingChange(e.target);
+  });
 }
 
 /* Handle a click on any booking-related control. Returns true when it was one of ours. */

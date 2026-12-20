@@ -19,11 +19,12 @@ const attr = (tag, name) => (tag.match(new RegExp(`\\s${name}="([^"]*)"`)) || []
 
 /* ---------- header ---------- */
 
-test('the header has a brand, a clock, language, theme and one account menu', () => {
+test('the header has a brand, language, theme and one account menu (no clock)', () => {
   const header = page.slice(page.indexOf('<header class="top"'), page.indexOf('</header>'));
-  for (const id of ['clockBtn', 'themeBtn', 'acctBtn', 'acctMenu', 'logoutBtn']) assert.match(header, new RegExp(`id="${id}"`), id);
-  assert.match(header, /data-lang="ka"/);
-  assert.match(header, /data-lang="en"/);
+  for (const id of ['simChip', 'themeBtn', 'acctBtn', 'acctMenu', 'logoutBtn']) assert.match(header, new RegExp(`id="${id}"`), id);
+  assert.match(header, /id="langBtn"/, 'one compact language button');
+  assert.doesNotMatch(header, /class="seg"/);
+  assert.doesNotMatch(header, /id="clk"/, 'the header does not show a time');
 });
 
 test('the account menu is a real disclosure: a labelled button that starts closed, with sign out inside the menu', () => {
@@ -108,5 +109,77 @@ test('wide screens centre the content instead of leaving an empty strip on the r
 
 test('there are breakpoints for tablets and phones', () => {
   assert.match(layout, /@media \(max-width: 900px\)/);
-  assert.match(layout, /@media \(max-width: 600px\)/);
+  assert.match(layout, /@media \(max-width: 700px\)/);
+  assert.match(layout, /@media \(max-width: 400px\)/);
+});
+
+/* ---------- header, clock panel, map, footer (second round) ---------- */
+test('the brand never shrinks or truncates; only its subtitle gives way', () => {
+  const css = read('css/layout.css');
+  assert.match(css, /\.brand\s*\{[^}]*flex:\s*none/);
+  assert.doesNotMatch(css, /\.brand b[^{]*\{[^}]*text-overflow/);
+});
+test('the admin is marked by more than a word (avatar ring)', () => {
+  assert.match(read('css/layout.css'), /body\[data-role='admin'\] \.avatar/);
+});
+test('the lot map asphalt is light grey, and the lower bays sit closer to the upper ones', () => {
+  const map = read('js/ui/map.js');
+  assert.doesNotMatch(map, /fill="#383b40"/);
+  const lot = read('js/core/lot.js');
+  assert.match(lot, /LOWER_SHIFT/);
+});
+test('the sidebar background is drawn by the page grid, so it can never overlap the footer', () => {
+  const css = read('css/layout.css');
+  assert.match(css, /\.app\s*\{[^}]*linear-gradient/);
+  assert.match(css, /\.foot\s*\{[^}]*position:\s*relative/);
+});
+
+/* ---------- fourth round ---------- */
+test('dropdowns are part of the page: styled list, disabled options greyed, loaded before the app', () => {
+  const css = read('css/components.css'), page = read('index.html');
+  assert.match(css, /\.dd-list\s*\{[^}]*position:\s*fixed/);
+  assert.match(css, /\.dd-list li\[aria-disabled\]/);
+  assert.ok(page.indexOf('js/ui/dropdown.js') > page.indexOf('js/ui/helpers.js'));
+  assert.ok(page.indexOf('js/ui/dropdown.js') < page.indexOf('js/app.js'));
+});
+test('the reservations page has no second "Reserve now" card above its own form', () => {
+  const page = read('index.html');
+  assert.doesNotMatch(page.slice(page.indexOf('id="v-reservations"'), page.indexOf('id="v-gate"')), /id="quickRes"/);
+});
+test('start times are chosen from lists (past ones disabled), never from a free time field', () => {
+  const page = read('index.html');
+  assert.match(page, /<select id="rfTime"/);
+  assert.doesNotMatch(page, /type="time"/);
+  assert.doesNotMatch(read('js/views/timetravel.js'), /type="time"/);
+});
+
+/* ---------- third round: spacing and shared controls ---------- */
+test('every <select> button has the same arrow with room on the right', () => {
+  const css = read('css/components.css');
+  assert.match(css, /\.dd-btn\s*\{[^}]*padding:\s*0 (3\d|4\d)px 0/);
+  assert.match(css, /\.dd-btn\s*\{[^}]*linear-gradient/);
+});
+test('the reservations page keeps its notices above the two-column grid', () => {
+  const html = read('index.html');
+  const page = html.slice(html.indexOf('id="v-reservations"'), html.indexOf('id="resForm"'));
+  assert.match(page, /<div class="notices"><\/div>\s*<div class="grid g2 start">/);
+});
+test('an empty notices list takes no room, and the map-time banner hides when empty', () => {
+  assert.match(read('css/components.css'), /\.notices:empty\s*\{[^}]*display:\s*none/);
+  assert.match(read('css/views/timetravel.css'), /\.vanote:empty\s*\{[^}]*display:\s*none/);
+});
+
+test('a click on our dropdown is not passed on to the hidden real select through its <label>', () => {
+  const src = read('js/ui/dropdown.js');
+  assert.match(src, /function dropdownClick[\s\S]*?e\.preventDefault\(\)/, 'click default action cancelled');
+  assert.match(src, /select\.inert = true/, 'the real select is inert');
+});
+
+test('the reservation form can read a plate from a photo (same network as the gate), for users and admins', () => {
+  const page = read('index.html');
+  const form = page.slice(page.indexOf('id="resForm"'), page.indexOf('id="optCard"'));
+  for (const id of ['rfUpl', 'rfRead', 'rfCam', 'rfOcr']) assert.match(form, new RegExp(`id="${id}"`), id);
+  assert.doesNotMatch(form.slice(form.indexOf('platescan'), form.indexOf('</details>')), /data-admin/, 'not admin-only');
+  assert.match(read('js/views/reservations.js'), /readFromCamera\(FORM_CAM/);
+  assert.match(read('js/views/gate.js'), /readFromCamera\(GATE_CAM/);
 });

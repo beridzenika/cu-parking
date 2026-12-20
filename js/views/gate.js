@@ -22,7 +22,7 @@ RV.gate = () => {
     .map(p => `<option value="${p}">${esc(S.veh[p].name)}</option>`)
     .join('');
   nnStatus();
-  camDraw();
+  camDraw(GATE_CAM);
   if (LASTOCR) renderOCR(LASTOCR);
   if (LASTGATE) $('#gateOut').innerHTML = LASTGATE();
   $('#map-gate').innerHTML = lotHTML({ route: ROUTE });
@@ -30,15 +30,22 @@ RV.gate = () => {
     ? t('route_note', { n: ROUTE.len - 1, e: ROUTE.explored })
     : t('route_none');
 };
+/* The network's state ("ready, 97 % accurate" / "training 3/12") and whether the Read button works,
+   on every screen that has a reader: the gate console and the reservation form. */
+const READERS = [['#nnStat', '#readBtn'], ['#rfNnStat', '#rfRead']];
+
 function nnStatus() {
-  const e = $('#nnStat');
-  if (!e) return;
-  e.textContent = NN.ready
+  const text = NN.ready
     ? t('nn_ready', { a: pct(NN.val) })
     : NN.training
       ? t('nn_training', { e: NN.ep, n: NN.EP })
       : t('nn_wait');
-  $('#readBtn').disabled = !NN.ready;
+  for (const [statSel, buttonSel] of READERS) {
+    const stat = $(statSel);
+    if (!stat) continue;
+    stat.textContent = text;
+    $(buttonSel).disabled = !NN.ready;
+  }
 }
 
 /* ================= DECISIONS ================= */
@@ -95,14 +102,22 @@ function gateExitHTML(q) {
 
 const GATE_DEFAULT_CONFIDENCE = null;   // typed plates have no reader confidence; the rules then skip R11
 
+/* Put a plate in the gate field. Its photo confidence no longer applies, so it is forgotten (the field's own
+   typing handler does the same). */
+function setGatePlate(plate) {
+  const field = $('#gPlate');
+  field.value = plate;
+  field.dataset.conf = '';
+}
+
 /* A made-up camera photo of a plate (the chosen one, or a random one) to read. */
 function generatePlatePhoto() {
   if (!allow('gate')) return;
   const plate = $('#genFor').value || randPlate(Math.random);
   const image = makePlateImage(plate);
-  CAM.src = image.c;
-  CAM.rect = image.rect;
-  camDraw();
+  GATE_CAM.src = image.c;
+  GATE_CAM.rect = image.rect;
+  camDraw(GATE_CAM);
   $('#ocrOut').innerHTML = '';
   LASTOCR = null;
   toast(t('gen_done'));
@@ -111,12 +126,9 @@ function generatePlatePhoto() {
 /* Run the plate-reading network on the photo (or the part the admin cropped). */
 function readPlateFromPhoto() {
   if (!allow('gate')) return;
-  if (!CAM.src) return toast(t('cam_need'));
-  if (!NN.ready) return toast(t('nn_wait'));
-  const area = CAM.rect || { x: 0, y: 0, w: CAM.src.width, h: CAM.src.height };
-  const result = readPlate(CAM.src, area);
+  const result = readFromCamera(GATE_CAM, '#ocrOut');
+  if (!result) return;
   LASTOCR = result;
-  renderOCR(result);
   if (result.chars.length) {
     $('#gPlate').value = result.plate;
     $('#gPlate').dataset.conf = result.conf;
@@ -167,9 +179,23 @@ function payAndLeave(plate) {
   toast(t('paid_out'));
 }
 
-/* The "Admit" button: read the typed plate (and the reader's confidence, if the plate came from a photo). */
-function admitTypedPlate() {
+/* "Are you sure?" for a plate that is not AB-123-CD (a foreign, older or custom plate): the admin confirms, the
+   gate never refuses it for its format alone. */
+function oddPlateHTML(plate) {
+  return `<div class="decision"><p class="warn" role="alert">${t('plate_odd')}</p>
+    <div class="acts"><span class="plate">${esc(plate)}</span>
+    <button class="btn pri" type="button" data-oddok>${t('gate_odd_btn', { p: plate })}</button></div></div>`;
+}
+
+/* The "Admit" button: read the typed plate (and the reader's confidence, if the plate came from a photo).
+   `sure` is true when the admin has already answered "are you sure?" for an unusual plate. */
+function admitTypedPlate(sure = false) {
   const field = $('#gPlate');
+  if (!sure && plateNeedsConfirm(field.value)) {
+    LASTGATE = () => oddPlateHTML(normPlate(field.value));
+    render();
+    return;
+  }
   const conf = field.dataset.conf;
   const outcome = enterCar(field.value, conf != null && conf !== '' ? +conf : GATE_DEFAULT_CONFIDENCE);
   if (outcome.f && outcome.f.decision === 'admit') {
@@ -192,6 +218,7 @@ function gateClick(btn) {
   if (btn.id === 'genPlate') generatePlatePhoto();
   else if (btn.id === 'readBtn') readPlateFromPhoto();
   else if (btn.id === 'inBtn') admitTypedPlate();
+  else if (d.oddok != null) admitTypedPlate(true);
   else if (d.confirm) { enterCar(d.confirm, 1, true); render(); }
   else if (btn.id === 'outBtn') quoteTypedPlate();
   else if (d.pay) openPayment(d.pay);
@@ -204,5 +231,5 @@ function gateClick(btn) {
 /* A typed plate has no reader confidence any more, so the one from the last photo is forgotten. */
 function bindGate() {
   $('#gPlate').addEventListener('input', e => { e.target.dataset.conf = ''; });
-  bindCamera();
+  bindCamera(GATE_CAM, '#upl');
 }

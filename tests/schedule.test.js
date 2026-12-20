@@ -180,10 +180,14 @@ test('both languages have the same keys, including the new strings', () => {
 });
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const src = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-test('the header clock is a button that admins can open; time bars exist', () => {
-  assert.match(html, /id="clockBtn"/);
-  assert.match(html, /id="timebar"[^>]*data-admin/);
-  assert.match(html, /id="viewAt"/);
+test('the header clock is read-only; the admin time controls are a panel on the dashboard', () => {
+  assert.doesNotMatch(html, /id="clockBtn"/);
+  const dash = html.slice(html.indexOf('id="v-dashboard"'), html.indexOf('id="v-lot"'));
+  assert.match(dash, /id="timebar"[^>]*data-admin/);
+  for (const id of ['ttIn', 'ttTime', 'ttState']) assert.match(dash, new RegExp(`id="${id}"`), id);
+  assert.doesNotMatch(html, /data-ttopen/);
+  assert.match(html.slice(html.indexOf('id="v-lot"'), html.indexOf('id="v-reservations"')), /data-viewatbar/);
+  assert.match(html.slice(html.indexOf('id="v-dashboard"'), html.indexOf('id="v-lot"')), /data-viewatbar/);
 });
 test('schedule.js loads before the app code that uses it', () => {
   const pos = s => { const i = html.indexOf(s); assert.ok(i > 0, s); return i; };

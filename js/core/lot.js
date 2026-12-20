@@ -5,9 +5,12 @@
    Layout, simplified from the campus map:
    Tree-side wall (top): 1 accessible + 1 parallel + 6 angled "\" ; by the entrance: 2 parallel + 4 angled "/"
    Building side (bottom): 13 perpendicular | round tower | 13 perpendicular. Entrance from the street in the middle of the tree-side wall, opposite the tower. */
+const CS = 20;
+/* The aisle between the tree-side bays and the building bays was wider than in the real lot, so the whole
+   building side sits LOWER_SHIFT units higher. It is two grid cells, so the route grid stays aligned. */
+const LOWER_SHIFT = 2 * CS;
 const VW = 970,
-  VH = 330,
-  CS = 20,
+  VH = 330 - LOWER_SHIFT,
   GW = Math.ceil(VW / CS),
   GH = Math.ceil(VH / CS);
 /* The tree-side wall left of the entrance slopes from (10,73) up to (465,28), so both end walls are the same height. */
@@ -25,13 +28,13 @@ function walkable(r, c) {
     x >= 20 &&
     x <= 945 &&
     y >= 95 + drop(x) &&
-    y <= 225 &&
-    !(x >= 385 && x <= 585 && y >= 195) &&
+    y <= 225 - LOWER_SHIFT &&
+    !(x >= 385 && x <= 585 && y >= 195 - LOWER_SHIFT) &&
     !(x >= 630 && x <= 955 && y < 130);
   return aisle || (x >= 465 && x <= 515 && y <= 95);
 }
 const ENT = [0, 24],
-  DOOR = [9, 24];
+  DOOR = [9 - LOWER_SHIFT / CS, 24];
 const SPOTS = [],
   SP = {};
 function addSpot(id, z, type, kind, cx, cy, W, L, deg, mx, my) {
@@ -95,12 +98,12 @@ function addSpot(id, z, type, kind, cx, cy, W, L, deg, mx, my) {
   for (let i = 0; i < 13; i++) {
     const id = 'C' + (i + 1),
       x = 33 + i * 27;
-    addSpot(id, 'C', i >= 11 ? 'vip' : 'reg', 'perp', x, 264, 26, 52, 180, x, 238);
+    addSpot(id, 'C', i >= 11 ? 'vip' : 'reg', 'perp', x, 264 - LOWER_SHIFT, 26, 52, 180, x, 238 - LOWER_SHIFT);
   }
   for (let i = 0; i < 13; i++) {
     const id = 'D' + (i + 1),
       x = 611 + i * 27;
-    addSpot(id, 'D', i <= 1 ? 'vip' : 'reg', 'perp', x, 264, 26, 52, 180, x, 238);
+    addSpot(id, 'D', i <= 1 ? 'vip' : 'reg', 'perp', x, 264 - LOWER_SHIFT, 26, 52, 180, x, 238 - LOWER_SHIFT);
   }
 }
 const WALK = {};

@@ -124,3 +124,24 @@ tr.new {
     animation: none;
   }
 }
+
+/* Dialog: car field, day + time lists, length list. */
+.bkplate {
+  margin: 0 0 12px;
+}
+.bkpick,
+.bkdur {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.bkpick {
+  margin-top: 8px;
+}
+.bkpick .dd {
+  flex: 1 1 130px;
+}
+.bkdur .dd {
+  flex: 0 1 130px;
+}

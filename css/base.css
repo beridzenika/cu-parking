@@ -67,6 +67,25 @@ select {
   background: var(--panel);
   width: 100%;
 }
+/* The browser's own arrow hugs the right edge, so it is replaced by one with proper room. */
+select:not(.dd-native) {
+  appearance: none;
+  padding-right: 40px;
+  /* two small triangles make the arrow: no image file, and it stays crisp at any zoom */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--mute) 50%),
+    linear-gradient(135deg, var(--mute) 50%, transparent 50%);
+  background-repeat: no-repeat;
+  background-position:
+    calc(100% - 21px) center,
+    calc(100% - 15px) center;
+  background-size: 6px 6px;
+  cursor: pointer;
+}
+input[type='time'],
+input[type='date'] {
+  padding: 0 10px;
+}
 input:focus,
 select:focus {
   border-color: var(--blue);

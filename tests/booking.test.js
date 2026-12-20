@@ -125,13 +125,70 @@ test('the time field accepts any minute (no 15-minute step) and an inline error 
   assert.doesNotMatch(html, /id="rfTime"[^>]*step="900"/);
   assert.match(html, /id="rfErr"/);
 });
-test('users get one-click reserve cards on the dashboard and the bookings page; admins do not', () => {
+test('users get a one-click reserve card on the dashboard (the bookings page has its own form); admins do not', () => {
   assert.match(html, /id="quickDash"[^>]*data-user/);
-  assert.match(html, /id="quickRes"[^>]*data-user/);
+  assert.doesNotMatch(html, /id="quickRes"/);
   assert.match(html, /data-bookopen/);
 });
 test('the booking scripts load before app.js', () => {
   const pos = s => { const i = html.indexOf(s); assert.ok(i > 0, s); return i; };
   assert.ok(pos('js/core/booking.js') < pos('js/ui/helpers.js'));
   assert.ok(pos('js/views/booking.js') < pos('js/app.js'));
+});
+
+/* ---------- the time chosen for "show the map at…" ---------- */
+test('viewTime: a future time within the booking week becomes a timestamp, anything else is null', () => {
+  const now = new Date(2026, 0, 5, 10, 30).getTime();
+  const at = (day, hhmm) => B.viewTime(day, hhmm, now);
+  assert.equal(at(0, '12:15'), new Date(2026, 0, 5, 12, 15).getTime(), 'later today');
+  assert.equal(at(1, '08:00'), new Date(2026, 0, 6, 8, 0).getTime(), 'tomorrow');
+  assert.equal(at(B.MAX_DAYS_AHEAD - 1, '23:59'), new Date(2026, 0, 11, 23, 59).getTime(), 'last bookable day');
+  assert.equal(at(0, '09:00'), null, 'already past');
+  assert.equal(at(0, '10:30'), null, 'now is not "later"');
+  assert.equal(at(B.MAX_DAYS_AHEAD, '08:00'), null, 'beyond the booking week (no 2030)');
+  assert.equal(at(-1, '08:00'), null, 'negative day');
+  assert.equal(at(0, ''), null, 'empty time');
+  assert.equal(at(0, '25:99'), null, 'nonsense time');
+  assert.equal(at(NaN, '08:00'), null, 'nonsense day');
+});
+
+/* ---------- start-time slots (a past slot is listed but cannot be chosen) ---------- */
+test('timeSlots: every quarter hour of the day; slots up to now are flagged past', () => {
+  const now = new Date(2026, 0, 5, 10, 20).getTime();
+  const today = B.timeSlots(0, now);
+  assert.equal(today.length, 96);
+  const by = v => today.find(s => s.value === v);
+  assert.equal(by('06:00').past, true, '6 am is gone at 10:20');
+  assert.equal(by('10:15').past, true);
+  assert.equal(by('10:30').past, false, 'the next slot is open');
+  assert.equal(by('23:45').past, false);
+  assert.equal(by('14:00').ms, new Date(2026, 0, 5, 14, 0).getTime());
+});
+test('timeSlots: later days are open all day; days outside the booking week have none', () => {
+  const now = new Date(2026, 0, 5, 10, 20).getTime();
+  assert.ok(B.timeSlots(1, now).every(s => !s.past));
+  assert.equal(B.timeSlots(1, now)[0].value, '00:00');
+  assert.equal(B.timeSlots(B.MAX_DAYS_AHEAD, now).length, 0);
+  assert.equal(B.timeSlots(-1, now).length, 0);
+  assert.equal(B.timeSlots(NaN, now).length, 0);
+});
+test('timeSlots: the step can be changed (5 minutes gives 288 slots)', () => {
+  assert.equal(B.timeSlots(1, Date.now(), 5).length, 288);
+});
+
+/* ---------- duration choices ---------- */
+test('durationOptions: half-hour steps from 30 min to the longest stay', () => {
+  const opts = B.durationOptions();
+  assert.equal(opts[0], 0.5);
+  assert.equal(opts.at(-1), B.MAX_STAY / HOUR);
+  assert.equal(opts.length, 24);
+  assert.ok(opts.every((h, i) => i === 0 || h - opts[i - 1] === 0.5));
+});
+
+test('atDayTime: any day and time of day, past or not; null for nonsense', () => {
+  const now = new Date(2026, 0, 5, 10, 30).getTime();
+  assert.equal(B.atDayTime(0, '06:00', now), new Date(2026, 0, 5, 6, 0).getTime());
+  assert.equal(B.atDayTime(2, '14:45', now), new Date(2026, 0, 7, 14, 45).getTime());
+  assert.equal(B.atDayTime(0, '7:00', now), null);
+  assert.equal(B.atDayTime(0.5, '07:00', now), null);
 });

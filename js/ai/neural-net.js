@@ -6,14 +6,30 @@ const CH = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
   NI = 256,
   NH = 64,
   NO = 36;
+const TRAIN_PER_FONT = 8;     // drawings of each character in each font
+const LEARN_RATE = 0.03;      // first epoch; multiplied by LR_DECAY every epoch
+const LR_DECAY = 0.88;
+const PAUSE_EVERY = 400;      // training steps between pauses that let the page breathe
 const NN = { ready: false, training: false, ep: 0, EP: 14, loss: [], acc: [], val: 0, n: 0 };
+/* Plate lettering is not one font, so the network sees several, in bold and in a lighter weight. Fonts the
+   computer does not have fall back to its default, which only repeats a font (harmless). */
 const FONTS = [
   '800 46px "Noto Sans"',
   '700 46px "Noto Sans Mono"',
   'bold 46px Arial, sans-serif',
   'bold 46px monospace',
   'bold 46px Verdana, sans-serif',
+  'bold 46px "DejaVu Sans", sans-serif',
+  'bold 46px Tahoma, sans-serif',
+  'bold 46px "Courier New", monospace',
+  '500 46px "Noto Sans"',
+  '400 46px Arial, sans-serif',
+  'bold 46px serif',
+  'bold 46px Georgia, serif',
+  'bold 46px "Trebuchet MS", sans-serif',
+  '600 46px "Lucida Sans", sans-serif',
 ];
+const CHAR_SQUEEZE = [0.55, 1.25];   // plate letters are often narrow: draw them from very narrow to a little wide
 const sc = document.createElement('canvas');
 sc.width = sc.height = 64;
 const sg = sc.getContext('2d', { willReadFrequently: true });
@@ -47,33 +63,41 @@ function toVec(B, w, bx) {
         for (let b = 0; b < 3; b++) {
           const sx = x0 + Math.floor((X + (b + 0.5) / 3 - ox) / k),
             sy = y0 + Math.floor((Y + (a + 0.5) / 3 - oy) / k);
-          if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1 && B[sy * w + sx]) s++;
+          if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1 && sx >= 0 && sx < w && B[sy * w + sx]) s++;
         }
       v[Y * 16 + X] = s / 9;
     }
   return v;
 }
-function charVec(ch, font, r) {
+/* One training picture of a character. `hard` makes it look like a photo: blurred, noisy, and cut to black and
+   white at a threshold that varies, as the reader's own cut (Otsu) varies from photo to photo. */
+function charVec(ch, font, r, hard = false) {
   sg.setTransform(1, 0, 0, 1, 0, 0);
+  sg.filter = 'none';
   sg.fillStyle = '#fff';
   sg.fillRect(0, 0, 64, 64);
   sg.translate(32 + (r() - 0.5) * 4, 33 + (r() - 0.5) * 4);
   sg.rotate((r() - 0.5) * 0.16);
-  sg.scale(0.75 + r() * 0.4, 0.9 + r() * 0.2);
+  sg.transform(1, 0, (r() - 0.5) * 0.5, 1, 0, 0);   // lean: plates are photographed at an angle
+  sg.scale(CHAR_SQUEEZE[0] + r() * (CHAR_SQUEEZE[1] - CHAR_SQUEEZE[0]), 0.9 + r() * 0.2);
+  if (hard) sg.filter = `blur(${(0.4 + r() * 1.4).toFixed(2)}px)`;   // not supported everywhere: then it is simply sharp
   sg.font = font;
   sg.textAlign = 'center';
   sg.textBaseline = 'middle';
   sg.fillStyle = '#000';
   sg.fillText(ch, 0, 0);
   const bw = r() * 2.6;
-  if (bw > 0.7) {
+  if (!hard && bw > 0.7) {
     sg.lineWidth = bw;
     sg.strokeStyle = '#000';
     sg.strokeText(ch, 0, 0);
   }
+  sg.filter = 'none';
   const d = sg.getImageData(0, 0, 64, 64).data,
-    B = new Uint8Array(4096);
-  for (let i = 0; i < 4096; i++) B[i] = d[i * 4] < 140 ? 1 : 0;
+    B = new Uint8Array(4096),
+    threshold = hard ? 100 + r() * 70 : 140,
+    noise = hard ? r() * 90 : 0;
+  for (let i = 0; i < 4096; i++) B[i] = d[i * 4] + (r() - 0.5) * noise < threshold ? 1 : 0;
   const bx = bbox(B, 64, 64);
   return bx ? toVec(B, 64, bx) : null;
 }
@@ -142,6 +166,58 @@ function trainStep(x, y, lr) {
   return loss;
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ================= TRAINING DATA ================= */
+
+/* Character images in every font, each drawn a few times with small random shifts, turns, widths and
+   stroke thickness (so the network learns the letter, not one exact picture). Returns { tr, va } as
+   lists of [vector, class]. Validation images are drawn separately and never trained on. */
+function makeTrainingSet(r) {
+  const tr = [],
+    va = [];
+  for (let y = 0; y < NO; y++)
+    for (const f of FONTS) {
+      for (let a = 0; a < TRAIN_PER_FONT; a++) {
+        const v = charVec(CH[y], f, r, a % 2 === 1);          // every second drawing looks like a photo
+        v && tr.push([v, y]);
+      }
+      for (const hard of [false, true]) {
+        const v = charVec(CH[y], f, r, hard);
+        v && va.push([v, y]);
+      }
+    }
+  return { tr, va };
+}
+
+/* One pass over the training data (shuffled) at learning rate `lr`; returns the mean loss.
+   `pause` (optional) is awaited now and then so the page stays responsive while training. */
+async function trainEpoch(tr, lr, r, pause) {
+  for (let i = tr.length - 1; i > 0; i--) {
+    const j = (r() * (i + 1)) | 0;
+    [tr[i], tr[j]] = [tr[j], tr[i]];
+  }
+  let loss = 0;
+  for (let i = 0; i < tr.length; i++) {
+    loss += trainStep(tr[i][0], tr[i][1], lr);
+    if (pause && i % PAUSE_EVERY === PAUSE_EVERY - 1) await pause();
+  }
+  return loss / tr.length;
+}
+
+/* Share of the validation images the network names correctly. */
+function nnAccuracy(va) {
+  let ok = 0;
+  for (const [v, y] of va) {
+    const p = fwd(v);
+    let a = 0;
+    for (let k = 1; k < NO; k++) if (p[k] > p[a]) a = k;
+    if (a === y) ok++;
+  }
+  return ok / va.length;
+}
+
+/* ================= TRAINING ================= */
+
 async function nnTrain(onProg) {
   if (NN.training) return;
   NN.training = true;
@@ -157,43 +233,17 @@ async function nnTrain(onProg) {
         await document.fonts.load(f, 'A1');
       } catch (e) {}
   } catch (e) {}
-  const r = mulberry(11),
-    tr = [],
-    va = [];
-  for (let y = 0; y < NO; y++)
-    for (const f of FONTS) {
-      for (let a = 0; a < 7; a++) {
-        const v = charVec(CH[y], f, r);
-        v && tr.push([v, y]);
-      }
-      const v = charVec(CH[y], f, r);
-      v && va.push([v, y]);
-    }
+  const r = mulberry(11);
+  const { tr, va } = makeTrainingSet(r);
   NN.n = tr.length;
   nnInit();
   await sleep(0);
   for (let ep = 0; ep < NN.EP; ep++) {
-    for (let i = tr.length - 1; i > 0; i--) {
-      const j = (r() * (i + 1)) | 0;
-      [tr[i], tr[j]] = [tr[j], tr[i]];
-    }
-    const lr = 0.03 * 0.88 ** ep;
-    let L0 = 0;
-    for (let i = 0; i < tr.length; i++) {
-      L0 += trainStep(tr[i][0], tr[i][1], lr);
-      if (i % 400 === 399) await sleep(0);
-    }
-    let ok = 0;
-    for (const [v, y] of va) {
-      const p = fwd(v);
-      let a = 0;
-      for (let k = 1; k < NO; k++) if (p[k] > p[a]) a = k;
-      if (a === y) ok++;
-    }
+    const loss = await trainEpoch(tr, LEARN_RATE * LR_DECAY ** ep, r, () => sleep(0));
     NN.ep = ep + 1;
-    NN.loss.push(L0 / tr.length);
-    NN.acc.push(ok / va.length);
-    NN.val = ok / va.length;
+    NN.loss.push(loss);
+    NN.val = nnAccuracy(va);
+    NN.acc.push(NN.val);
     onProg && onProg();
     await sleep(0);
   }
@@ -201,10 +251,28 @@ async function nnTrain(onProg) {
   NN.training = false;
   onProg && onProg();
 }
-function classify(v, allowed) {
-  const p = fwd(v);
-  let a = -1,
-    z = 0;
+
+/* ================= READING A PLATE ================= */
+
+const SURE_P = 0.8; // how confident the unconstrained reading must be to overrule the position rule
+/* True when a character is clearly the wrong kind for its slot (a digit where a letter belongs). Look-alikes
+   (O/0, 1/I, 8/B...) never count: the position rule is exactly what settles those. */
+function confidentViolation(chars) {
+  const wantsLetter = i => i < 2 || i > 4;
+  return chars.some((c, i) => c.free.p >= SURE_P && !couldBeKind(c.free.ch, wantsLetter(i)));
+}
+
+/* How sure we are of a character the position rule chose (`best`) given the unconstrained reading (`free`).
+   When the rule only settled a look-alike (the network saw 0, the slot needs a letter: O), the network was sure
+   of the shape, so trust the share within the allowed letters. An unrelated forced pick stays as unsure as it was. */
+function settledConfidence(best, free) {
+  if (best.ch === free.ch) return best.p;
+  return areLookalikes(best.ch, free.ch) ? Math.min(best.pn, free.p) : best.p;
+}
+
+/* Best allowed character for a probability list `p` (from one look, or the mean of several looks). */
+function classifyP(p, allowed) {
+  let z = 0;
   for (let k = 0; k < NO; k++) if (!allowed || allowed(k)) z += p[k];
   const ranked = [...p]
     .map((x, k) => [k, x])
@@ -217,6 +285,50 @@ function classify(v, allowed) {
     alt: ranked.slice(1, 3).map(([k, x]) => [CH[k], x]),
   };
 }
+const classify = (v, allowed) => classifyP(fwd(v), allowed);
+
+/* ================= SECOND LOOKS (retry when unsure) ================= */
+
+const RETRY_P = 0.6;      // below this the first look is not trusted and the character is looked at again
+const LOOK_EDGE_PAD = 2;  // extra empty pixels left and right in some looks: changes how the glyph is centred
+
+/* The mask grown (grow > 0) or shrunk (grow < 0) by one pixel all round: the same glyph a little bolder or
+   thinner, as a photo's blur or sharpness would make it. */
+function thickness(M, w, h, grow) {
+  const out = new Uint8Array(w * h);
+  for (let y = 1; y < h - 1; y++)
+    for (let x = 1; x < w - 1; x++) {
+      let on = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) on += M[(y + dy) * w + x + dx];
+      out[y * w + x] = grow > 0 ? (on > 0 ? 1 : 0) : on === 9 ? 1 : 0;
+    }
+  return out;
+}
+
+/* Vectors of one character as seen with normal, bolder and thinner strokes, each with and without extra side
+   margin. Averaging what the network says about all of them steadies shaky characters. */
+function lookVectors(M, w, h, bx) {
+  const looks = [];
+  for (const grow of [0, 1, -1]) {
+    const m = grow ? thickness(M, w, h, grow) : M,
+      b = grow ? bbox(m, w, h) : bx;
+    if (!b) continue;
+    looks.push(toVec(m, w, b));
+    looks.push(toVec(m, w, [b[0] - LOOK_EDGE_PAD, b[1], b[2] + LOOK_EDGE_PAD, b[3]]));
+  }
+  return looks;
+}
+
+/* Mean network output over several looks. */
+function meanProbs(vectors) {
+  const sum = new Float32Array(NO);
+  for (const v of vectors) {
+    const p = fwd(v);
+    for (let k = 0; k < NO; k++) sum[k] += p[k] / vectors.length;
+  }
+  return sum;
+}
+
 function otsu(gray) {
   const h = new Array(256).fill(0);
   for (const v of gray) h[v]++;
@@ -323,7 +435,7 @@ function readPlate(src, rect) {
         return h >= 0.75 * med && h <= 1.3 * med;
       });
     }
-    cand.sort((a, b) => a.x0 - b.x0);
+    cand = readingOrder(cand); // one line left to right, or two lines top to bottom
     return { B, lab, cand };
   };
   const sa = seg(false),
@@ -382,10 +494,22 @@ function readPlate(src, rect) {
     c.y1 = bx[3];
     const v = toVec(M, W, bx);
     const allowed = seven ? (i < 2 || i > 4 ? isL : isD) : null;
-    return { ...classify(v, allowed), v, box: [c.x0, c.y0, c.x1, c.y1] };
+    let p = fwd(v);
+    if (classifyP(p, allowed).p < RETRY_P) p = meanProbs(lookVectors(M, W, H, bx));   // unsure: look again
+    const best = classifyP(p, allowed),
+      free = classifyP(p, null);
+    return { ...best, p: settledConfidence(best, free), free, v, box: [c.x0, c.y0, c.x1, c.y1] };
   });
-  const raw = chars.map(c => c.ch).join('');
-  const plate = seven ? raw.slice(0, 2) + '-' + raw.slice(2, 5) + '-' + raw.slice(5) : raw;
-  const conf = chars.length ? Math.min(...chars.map(c => c.p)) : 0;
-  return { plate, chars, conf, seven, W, H, B, thr };
+  /* The position rule fixes look-alikes (A vs 4) when the network is unsure. When it is SURE a character is the
+     wrong kind (a clear digit where a letter belongs), the photo is not a plate: show what it really says
+     instead of forcing a bad guess such as 1AA6487 -> II466BT. */
+  const wrongShape = seven && confidentViolation(chars);
+  const shown = wrongShape ? chars.map(c => ({ ...c, ...c.free })) : chars;
+  const raw = shown.map(c => c.ch).join('');
+  const plate = seven && !wrongShape ? raw.slice(0, 2) + '-' + raw.slice(2, 5) + '-' + raw.slice(5) : raw;
+  const conf = shown.length ? Math.min(...shown.map(c => c.p)) : 0;
+  let issue = null;
+  if (shown.length && !seven) issue = plateIssue(raw);
+  else if (wrongShape) issue = plateIssue(raw);
+  return { plate, chars: shown, conf, seven, issue, W, H, B, thr };
 }
