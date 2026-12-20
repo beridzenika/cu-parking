@@ -37,7 +37,7 @@ const CLICK_HANDLERS = [
 
 function onClick(ev) {
   if (accountMenuOpen() && !ev.target.closest('#who')) setAccountMenu(false);   // a click elsewhere closes the menu
-  const btn = ev.target.closest('button,[data-spot],[data-pick]');
+  const btn = ev.target.closest('button,[data-spot],[data-pick],[data-aispot]');
   if (!btn) return;
   // Admin-only controls are refused here for everyone else, even if one were forced into the page.
   const needed = Access.adminActionFor(controlOf(btn));
@@ -59,7 +59,7 @@ function closeOneLayer() {
 function onKeydown(e) {
   if (e.key === 'Escape') closeOneLayer();
   // Bays on the map are focusable SVG groups: Enter or Space presses them like a button.
-  const bay = e.target.closest && e.target.closest('g[data-spot],g[data-pick]');
+  const bay = e.target.closest && e.target.closest('g[data-spot],g[data-pick],g[data-aispot]');
   if (bay && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
     bay.dispatchEvent(new MouseEvent('click', { bubbles: true }));

@@ -71,6 +71,10 @@
   stroke-linejoin: round;
   opacity: 0.95;
 }
+.rt.rev {
+  stroke-width: 5;
+  stroke-dasharray: 4 11;           /* dashed: the car is reversing into a parallel bay */
+}
 .xp {
   fill: var(--accent);
   opacity: 0.25;

@@ -115,7 +115,7 @@ dialog) and cancelling. Quick-question chips sit above the input.
 | Screen | Who | What it does |
 |---|---|---|
 | **Dashboard** | everyone | free / occupied / reserved counts, today's entries, a live lot map (with the *map at a time* bar), the occupancy forecast against what really happened, the next bookings. Users also get the one-click **Reserve now** card; admins get the **simulated time** panel. |
-| **Parking spots** | everyone | the full map with filters (spot type, status), the *map at a time* bar, click a bay for its details, **Show route**, and **Reserve this spot** (users). |
+| **Parking spots** | everyone | the full map with filters (spot type, status), the *map at a time* bar, click a bay for its details **and its route** (drawn straight away), and **Reserve this spot** (users). |
 | **Reservations** | everyone | the booking form (with plate reading from a photo), the list of bookings (a user's own; everyone's for an admin, with names, roles, AI predictions and check-in), and the optimizer (admin). |
 | **Entry / exit** | admin | the gate console: read a plate from a photo (or generate a test photo), the rule base decides *admit / confirm / deny*, the route is drawn, exit shows the fee and takes payment. |
 | **Tariffs** | admin | hourly price by time band, role multipliers, grace period, a day-band chart and a fee calculator. |
@@ -239,7 +239,7 @@ All in `js/ai/`, all running for real in the page (explained, with demos, on the
 
 | # | Method | File | Used for |
 |---|---|---|---|
-| 1 | Search: A\* vs uniform-cost | `search.js` | routes from the entrance to a bay (and how many cells each looked at) |
+| 1 | Search: A\* vs uniform-cost | `search.js` | routes from the entrance to a bay (and how many cells each looked at). Click any bay on the lab map to route to it. The drawn line comes from `driveline.js`: one straight lane, one turn of exactly the bay's angle (90° or 45°), and a dashed reverse curve into the parallel bays A1, A2, B1, B2 |
 | 2 | Knowledge: IF–THEN rules, forward chaining | `knowledge.js` | gate decisions, allowed spot types, suggested bay |
 | 3 | Uncertainty: Bayesian network | `uncertainty.js` | chance a driver is late / does not come; how long to hold the bay |
 | 4 | Optimization: simulated annealing | `optimization.js` | rearranging bookings so people walk less and nothing overlaps |
@@ -262,6 +262,7 @@ Tests come first: a rule or bug fix starts as a failing test in `tests/`.
 | `booking`, `schedule` | booking time rules, quarter-hour slots and durations, overlaps, one car one place, overstays, the map at a time, the clock |
 | `operations` | booking end to end (a user cannot claim a role or need), entry/exit, no-shows, overstay moves |
 | `tariff` | fees across bands, grace period, role multipliers, rounding |
+| `driveline` | the drawn route: turns, final angle, parallel-bay reversing, clearance from other bays |
 | `rules`, `models`, `lot`, `nlp` | the rule base, Bayesian network, forecast, route search, bay geometry, language understanding |
 | `seed`, `utils` | the generated demo day obeys the same rules; loading damaged saves; shared helpers, plate format and `plateIssue` |
 | `i18n` | English and Georgian have the same keys, and every string the code asks for exists |
@@ -298,6 +299,7 @@ js/
     schedule.js            overlaps, one-car rule, limit, overstay and clock rules (pure, tested)
     utils.js               DOM helpers, escaping, time formatting, translations, plate format and checks
     lot.js                 geometry of the 40 bays, drivable grid, walking distances
+    driveline.js           the exact line a car draws to a bay (lanes, turns, reversing into parallel bays)
     state.js               app state, localStorage, activity log, bay status
     tariff.js              fee calculation across time-of-day bands
     operations.js          entry/exit, reserve(), no-show checks, traffic simulator

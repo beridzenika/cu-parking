@@ -73,14 +73,17 @@ function exploredHTML(route) {
   return svg;
 }
 
-/* The line from the entrance to the bay's front, with a dot where it starts. */
+/* "x,y x,y ..." for an SVG polyline. */
+const pointsAttr = pts => pts.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ');
+
+/* The car's line (js/core/driveline.js) with a dot where it starts. A parallel bay adds a dashed
+   reverse curve: the car stops just ahead of the bay and backs in. */
 function routeHTML(route) {
-  const bay = SP[route.spot];
-  const points = route.path.map(([r, c]) => c * CS + 10 + ',' + (r * CS + 10));
-  points.push(bay.mx.toFixed(1) + ',' + bay.my.toFixed(1));
-  const [r0, c0] = route.path[0];
-  return `<polyline class="rt" points="${points.join(' ')}"/>` +
-    `<circle cx="${c0 * CS + 10}" cy="${r0 * CS + 10}" r="6" fill="#ffa000" stroke="#fff" stroke-width="2"/>`;
+  const { forward, reverse } = route.drive;
+  const [x0, y0] = forward[0];
+  return `<polyline class="rt" points="${pointsAttr(forward)}"/>` +
+    (reverse ? `<polyline class="rt rev" points="${pointsAttr(reverse)}"/>` : '') +
+    `<circle cx="${x0}" cy="${y0}" r="6" fill="#ffa000" stroke="#fff" stroke-width="2"/>`;
 }
 
 /* ================= ONE BAY ================= */
@@ -128,7 +131,7 @@ function bayHTML(sp, o, route) {
   // In a picking map only the pickable bays are buttons; elsewhere every bay opens its details.
   const action = o.pick
     ? pickable ? `data-pick="${sp.id}" tabindex="0" role="button"` : 'role="img"'
-    : `data-spot="${sp.id}" tabindex="0" role="button"`;
+    : `data-${o.clickAttr || 'spot'}="${sp.id}" tabindex="0" role="button"`;
   const tip = esc(bayTip(sp, status, mine));
   const shape = `<rect x="${-sp.W / 2}" y="${-sp.L / 2}" width="${sp.W}" height="${sp.L}" rx="3"` +
     ` transform="translate(${sp.cx.toFixed(1)} ${sp.cy.toFixed(1)}) rotate(${sp.deg})"/>`;
@@ -138,12 +141,13 @@ function bayHTML(sp, o, route) {
 /* ================= THE WHOLE MAP ================= */
 
 /* Options `o`: at (a later time), route, explored (draw the search area), sel (selected bay),
-   filter(sp, status) (dim others), pick (Set of bays that can be clicked in the booking dialog). */
+   filter(sp, status) (dim others), pick (Set of bays that can be clicked in the booking dialog),
+   clickAttr (the data-attribute a bay click carries; default "spot" opens the bay's details). */
 function lotHTML(o = {}) {
   const route = o.route;
   let svg = `<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="${esc(t('map_h'))}">` + lotBase();
   if (o.explored && route && route.closed) svg += exploredHTML(route);
-  if (route && route.path) svg += routeHTML(route);
+  if (route && route.drive) svg += routeHTML(route);
   for (const sp of SPOTS) svg += bayHTML(sp, o, route);
   return svg + '</svg>';
 }

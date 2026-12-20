@@ -145,8 +145,8 @@ function aiSearch() {
     u = routeTo(AIS.to, from, false);
   $('#aiSearch').innerHTML = `<div class="stats">${aiStat(t('path_len'), a.len - 1)}
     ${aiStat('A* ' + t('expanded'), a.explored)}${aiStat('UCS ' + t('expanded'), u.explored)}</div>
-    <div class="lotwrap"><div class="lot">${lotHTML({ route: a, explored: true })}</div></div>
-    <p class="note" style="margin:0">${t('search_lg')}</p>`;
+    <div class="lotwrap"><div class="lot">${lotHTML({ route: a, explored: true, sel: AIS.to, clickAttr: 'aispot' })}</div></div>
+    <p class="note" style="margin:0">${t('search_lg')} ${t('route_rev')} ${t('search_pick')}</p>`;
 }
 function aiKb() {
   const k = AIS.kb,
@@ -271,10 +271,23 @@ function aiNlp() {
 
 /* ================= CLICKS AND INPUTS (admin only: gated in js/app.js) ================= */
 
-/* Clicks on the neural-network panel. Returns true when handled. */
+/* Clicking a bay on the search map makes it the destination (same as choosing it in the "to" list). */
+function aiPickSpot(id) {
+  if (!Access.canView(ROLE, 'ai') || !SP[id]) return;      // the lab is admin-only: checked here too
+  AIS.to = id;
+  const list = $('#v-ai select[data-ai="to"]');
+  if (list) {
+    list.value = id;
+    refreshDropdown(list);                                  // the styled list does not notice `.value`
+  }
+  aiSearch();
+}
+
+/* Clicks on the lab's bays and on the neural-network panel. Returns true when handled. */
 function aiClick(btn) {
   const d = btn.dataset;
-  if (d.nntest != null) aiNnTest();
+  if (d.aispot) aiPickSpot(d.aispot);
+  else if (d.nntest != null) aiNnTest();
   else if (d.nntrain != null) nnTrain(() => { aiNn(); nnStatus(); });
   else return false;
   return true;

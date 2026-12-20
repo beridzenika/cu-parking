@@ -56,6 +56,7 @@ function routeTo(spotId, from = ENT, useH = true) {
     cells: new Set(res.path.map(([r, c]) => r * GW + c)),
     explored: res.explored,
     closed: res.closed,
+    drive: driveLine(spotId, from),     // the line that is drawn (js/core/driveline.js)
     len: res.path.length,
   };
 }

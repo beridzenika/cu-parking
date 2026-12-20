@@ -30,7 +30,7 @@ function walkable(r, c) {
     y >= 95 + drop(x) &&
     y <= 225 - LOWER_SHIFT &&
     !(x >= 385 && x <= 585 && y >= 195 - LOWER_SHIFT) &&
-    !(x >= 630 && x <= 955 && y < 130);
+    !(x >= 630 && x <= 955 && y < 140);
   return aisle || (x >= 465 && x <= 515 && y <= 95);
 }
 const ENT = [0, 24],
