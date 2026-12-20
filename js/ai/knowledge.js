@@ -147,7 +147,8 @@ const overlap = (a, b) => Schedule.overlaps(a, b, Schedule.BUFFER);
 
 /* The cheapest of `candidates` (bay ids, or null if there are none). Ties keep the first. */
 function cheapest(candidates, cost) {
-  let best = null, bestCost = Infinity;
+  let best = null;
+  let bestCost = Infinity;
   for (const id of candidates) {
     const c = cost(SP[id]);
     if (c < bestCost) { bestCost = c; best = id; }
@@ -191,7 +192,8 @@ function canHold(spotId, r, ignoreId) {
 /* Every bay the rules allow for this request and that is free for its whole window, best (closest,
    preferred type) first. */
 function availableSpots(r, ignoreId) {
-  const f = resFacts(r), weight = distanceWeight(r);
+  const f = resFacts(r);
+  const weight = distanceWeight(r);
   return SPOTS.filter(sp => f.allowed.has(sp.type) && canHold(sp.id, r, ignoreId))
     .sort((a, b) => typeCost(a, f.prefer, weight) - typeCost(b, f.prefer, weight))
     .map(sp => sp.id);

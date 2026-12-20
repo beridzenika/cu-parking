@@ -9,10 +9,10 @@ function seed(keep) {
     S.theme = keep.theme;
   }
   for (const [p, n, r, pm, ev] of VEH) S.veh[p] = { name: n, role: r, permit: !!pm, ev: !!ev };
-  const N = Date.now(),
-    rng = mulberry(7),
-    dow = new Date(N).getDay(),
-    d0 = dayStart(N);
+  const N = Date.now();
+  const rng = mulberry(7);
+  const dow = new Date(N).getDay();
+  const d0 = dayStart(N);
   const freeOf = ty =>
     SPOTS.filter(sp => sp.type === ty && !S.ses.some(s => s.spot === sp.id && !s.exit));
   // Nobody can have arrived after "now", so jittered arrival times are capped at N.
@@ -26,8 +26,8 @@ function seed(keep) {
   };
   let tm = d0 + 7 * HOUR;
   while (tm < N) {
-    const h = new Date(tm).getHours() + new Date(tm).getMinutes() / 60,
-      target = Math.round(synthMean(dow, h, false) * SPOTS.length * 0.9);
+    const h = new Date(tm).getHours() + new Date(tm).getMinutes() / 60;
+    const target = Math.round(synthMean(dow, h, false) * SPOTS.length * 0.9);
     const act = S.ses.filter(s => !s.exit);
     let add = target - act.length;
     while (add-- > 0)

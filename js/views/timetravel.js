@@ -63,7 +63,8 @@ function localInput(ms) {
 
 /* "-1 d", "+1 h", "-15'" for a step in minutes. */
 function stepLabel(minutes) {
-  const sign = minutes < 0 ? '−' : '+', n = Math.abs(minutes);
+  const sign = minutes < 0 ? '−' : '+';
+  const n = Math.abs(minutes);
   if (n % 1440 === 0) return `${sign}${n / 1440} ${t('d_short')}`;
   if (n % 60 === 0) return `${sign}${n / 60} ${t('h')}`;
   return `${sign}${n}′`;
@@ -74,7 +75,9 @@ function stepLabel(minutes) {
 function renderTimePanel() {
   const panel = $('#timebar');
   if (ROLE !== 'admin' || !panel) return;
-  const atReal = S.offset === 0, cur = now(), d = new Date(cur);
+  const atReal = S.offset === 0;
+  const cur = now();
+  const d = new Date(cur);
   $$('#timebar [data-clock]').forEach(b => {
     const minutes = +b.dataset.clock;
     b.textContent = stepLabel(minutes);
@@ -118,7 +121,8 @@ const VIEWAT_SHORTCUTS = [[0, 'pk_now'], [60, null], [120, null], [240, null]]; 
 
 /* Fill every bar with the current choice. */
 function renderViewAt() {
-  const at = viewAtNow(), base = Booking.earliestStart(now());
+  const at = viewAtNow();
+  const base = Booking.earliestStart(now());
   const minutesAhead = at ? Math.round((at - base) / MIN) : 0;
   const chips = VIEWAT_SHORTCUTS.map(([m, key]) => {
     const label = key ? t(key) : '+' + m / 60 + ' ' + t('h');
@@ -128,7 +132,8 @@ function renderViewAt() {
   $$('[data-viewatbar]').forEach(bar => {
     if (!bar.firstElementChild) bar.innerHTML = VIEWAT_BAR;
     $('[data-vachips]', bar).innerHTML = chips;
-    const day = $('.vaDay', bar), time = $('.vaTime', bar);
+    const day = $('.vaDay', bar);
+    const time = $('.vaTime', bar);
     const dayHtml = dayChoices().map(([i, label]) => `<option value="${i}">${label}</option>`).join('');
     if (day.dataset.sig !== dayHtml) { day.innerHTML = dayHtml; day.dataset.sig = dayHtml; }
     day.value = at ? Math.round((dayStart(at) - dayStart(now())) / DAY) : 0;
@@ -143,7 +148,8 @@ function renderViewAt() {
 
 /* A day or time was changed. A new day keeps the time when it is still allowed, else takes the first open one. */
 function onViewAtChange(bar, changed) {
-  const day = +$('.vaDay', bar).value, time = $('.vaTime', bar);
+  const day = +$('.vaDay', bar).value;
+  const time = $('.vaTime', bar);
   if (changed.classList.contains('vaDay')) fillTimeSelect(time, day);
   VIEWAT = Booking.viewTime(day, time.value, now());
   if (!VIEWAT && time.value) toast(t('pk_invalid'));

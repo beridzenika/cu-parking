@@ -27,13 +27,13 @@ const OTHER_DAY_DISTANCE = 0.3;
 const isWE = d => d === 0 || d === 6;
 const ML = { rows: [], k: 7, mae: null, base: null };
 (function genHistory() {
-  const r = mulberry(42),
-    d0 = dayStart(Date.now()) - 70 * DAY;
+  const r = mulberry(42);
+  const d0 = dayStart(Date.now()) - 70 * DAY;
   for (let d = 0; d < 70; d++) {
-    const day = new Date(d0 + d * DAY + 12 * HOUR),
-      dow = day.getDay(),
-      rain = r() < 0.3,
-      exam = !isWE(dow) && r() < EXAM_CHANCE;
+    const day = new Date(d0 + d * DAY + 12 * HOUR);
+    const dow = day.getDay();
+    const rain = r() < 0.3;
+    const exam = !isWE(dow) && r() < EXAM_CHANCE;
     for (let h = 7; h <= 22; h++)
       ML.rows.push({
         dow,
@@ -57,11 +57,11 @@ function knn(q, k = ML.k, rows = ML.rows.filter(x => !x.test)) {
   return s / k;
 }
 function mlEvaluate() {
-  const tr = ML.rows.filter(x => !x.test),
-    te = ML.rows.filter(x => x.test);
+  const tr = ML.rows.filter(x => !x.test);
+  const te = ML.rows.filter(x => x.test);
   const mean = tr.reduce((a, x) => a + x.occ, 0) / tr.length;
-  let e = 0,
-    b = 0;
+  let e = 0;
+  let b = 0;
   for (const x of te) {
     e += Math.abs(knn(x, ML.k, tr) - x.occ);
     b += Math.abs(mean - x.occ);
@@ -91,9 +91,9 @@ function forecastExtremes(forecast, fromHour) {
 }
 
 function actualToday() {
-  const d0 = dayStart(now()),
-    n = now(),
-    out = [];
+  const d0 = dayStart(now());
+  const n = now();
+  const out = [];
   for (let h = 7; h <= 22; h++) {
     const tm = d0 + h * HOUR + 30 * MIN;
     if (tm > n) break;

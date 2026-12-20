@@ -255,3 +255,34 @@ test('a car with a live booking has no "released" note', () => {
   reserve(draft());
   assert.equal(app.run(`doEntry('GG-104-ST', 1)`).released, null);
 });
+
+/* ---------- reserve: what a caller can and cannot decide ---------- */
+
+test('reserve stores the plate in its normal form, so "gg-104-st" and "GG-104-ST" are one car', () => {
+  const { app, draft, reserve } = setup();
+  const first = reserve(draft({ plate: 'gg 104 st' }));
+  assert.equal(first.res.plate, 'GG-104-ST');
+  const clash = reserve(draft({ plate: 'GG-104-ST', start: app.clock.ms + 30 * MIN, end: app.clock.ms + 3 * HOUR }));
+  assert.deepEqual(clash, { ok: false, reason: 'conflict' }, 'the same car cannot hold two overlapping bookings');
+});
+
+test('reserve refuses text that is not a plate', () => {
+  const { app, draft, reserve } = setup();
+  assert.equal(reserve(draft({ plate: '<b>x</b>' })).reason, 'bad_plate');
+  assert.equal(app.run('S.res.length'), 0);
+});
+
+test('reserve decides id, status and creation time itself: the caller cannot set them', () => {
+  const { app, draft, reserve } = setup();
+  const out = reserve(draft({ id: 999, status: 'completed', created: 1 }));
+  assert.equal(out.res.status, 'booked');
+  assert.notEqual(out.res.id, 999);
+  assert.equal(out.res.created, app.clock.ms);
+});
+
+test('reserve refuses an unknown role or need instead of storing it', () => {
+  const { app, draft, reserve } = setup();
+  assert.equal(reserve(draft({ role: '<b>x' })).reason, 'bad_driver');
+  assert.equal(reserve(draft({ needs: 'zzz' })).reason, 'bad_driver');
+  assert.equal(app.run('S.res.length'), 0);
+});

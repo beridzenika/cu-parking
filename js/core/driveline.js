@@ -57,9 +57,11 @@ function roundCorners(points, reach = CORNER_REACH, steps = CURVE_STEPS) {
   const out = [points[0]];
   for (let i = 1; i < points.length - 1; i++) {
     const [prev, corner, next] = [points[i - 1], points[i], points[i + 1]];
-    const back = vecSub(prev, corner), ahead = vecSub(next, corner);
+    const back = vecSub(prev, corner);
+    const ahead = vecSub(next, corner);
     const r = Math.min(reach, vecLen(back) / 2, vecLen(ahead) / 2);
-    const from = vecAdd(corner, vecScale(vecUnit(back), r)), to = vecAdd(corner, vecScale(vecUnit(ahead), r));
+    const from = vecAdd(corner, vecScale(vecUnit(back), r));
+    const to = vecAdd(corner, vecScale(vecUnit(ahead), r));
     out.push(...sampleBezier([from, corner, to], steps));
   }
   out.push(points[points.length - 1]);

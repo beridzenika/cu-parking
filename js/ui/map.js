@@ -25,7 +25,9 @@ function treesSVG() {
 
 /* Asphalt, kerb lines, lane markings, the building edge and its round tower. */
 const GROUND_SVG = (() => {
-  const D = LOWER_SHIFT, wall = 294 - D, towerTop = 210 - D;
+  const D = LOWER_SHIFT;
+  const wall = 294 - D;
+  const towerTop = 210 - D;
   return [
     /* Light grey like real asphalt in daylight (it was near black, which looked nothing like the lot). */
     `<path d="M10 73L465 28V0H515V28H630V73H958V${wall}H10Z" fill="#9a9ea6"/>`,
@@ -71,7 +73,8 @@ function exploredHTML(route) {
   let svg = '';
   for (const key of route.closed) {
     if (route.cells.has(key)) continue;
-    const r = Math.floor(key / GW), c = key % GW;
+    const r = Math.floor(key / GW);
+    const c = key % GW;
     svg += `<rect class="xp" x="${c * CS + 2}" y="${r * CS + 2}" width="${CS - 4}" height="${CS - 4}" rx="3"/>`;
   }
   return svg;

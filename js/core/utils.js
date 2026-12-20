@@ -3,8 +3,8 @@
 
 /* ================= DOM ================= */
 
-const $ = (s, r = document) => r.querySelector(s),
-  $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -12,9 +12,9 @@ const esc = s =>
   );
 /* ================= TIME ================= */
 
-const MIN = 6e4,
-  HOUR = 36e5,
-  DAY = 864e5;
+const MIN = 6e4;
+const HOUR = 36e5;
+const DAY = 864e5;
 const pad = n => String(n).padStart(2, '0');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const pct = x => Math.round(x * 100) + '%';
@@ -125,12 +125,12 @@ const ROW_GAP = 0.5;
 function readingOrder(boxes) {
   const byX = list => [...list].sort((a, b) => a.x0 - b.x0);
   if (boxes.length < 2) return byX(boxes);
-  const cy = b => (b.y0 + b.y1) / 2,
-    hs = boxes.map(b => b.y1 - b.y0 + 1).sort((a, b) => a - b),
-    tall = hs[hs.length >> 1],
-    rows = [...boxes].sort((a, b) => cy(a) - cy(b));
-  let cut = -1,
-    widest = 0;
+  const cy = b => (b.y0 + b.y1) / 2;
+  const hs = boxes.map(b => b.y1 - b.y0 + 1).sort((a, b) => a - b);
+  const tall = hs[hs.length >> 1];
+  const rows = [...boxes].sort((a, b) => cy(a) - cy(b));
+  let cut = -1;
+  let widest = 0;
   for (let i = 1; i < rows.length; i++) {
     const gap = cy(rows[i]) - cy(rows[i - 1]);
     if (gap > widest) [widest, cut] = [gap, i];
@@ -142,16 +142,16 @@ function readingOrder(boxes) {
 /* The crop rectangle for a drag from point a to point b on a photo of w x h pixels. Both points are first pulled
    inside the photo, so dragging past an edge shortens the rectangle instead of leaving it hanging outside. */
 function dragRect(a, b, w, h) {
-  const [x0, x1] = [a[0], b[0]].map(v => clamp(v, 0, w)).sort((p, q) => p - q),
-    [y0, y1] = [a[1], b[1]].map(v => clamp(v, 0, h)).sort((p, q) => p - q);
+  const [x0, x1] = [a[0], b[0]].map(v => clamp(v, 0, w)).sort((p, q) => p - q);
+  const [y0, y1] = [a[1], b[1]].map(v => clamp(v, 0, h)).sort((p, q) => p - q);
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
 function randPlate(r) {
-  const A = 'ABCDEFGHIJKLMNOPRSTUVWXYZ',
-    l = () => A[(r() * A.length) | 0];
+  const A = 'ABCDEFGHIJKLMNOPRSTUVWXYZ';
+  const l = () => A[(r() * A.length) | 0];
   return l() + l() + '-' + String(100 + ((r() * 900) | 0)) + '-' + l() + l();
 }
-const ROLES = ['student', 'staff', 'guest', 'vip'],
-  NEEDS = ['none', 'dis', 'ev'],
-  TYPES = ['reg', 'vip', 'dis', 'ev'];
+const ROLES = ['student', 'staff', 'guest', 'vip'];
+const NEEDS = ['none', 'dis', 'ev'];
+const TYPES = ['reg', 'vip', 'dis', 'ev'];

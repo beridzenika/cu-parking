@@ -7,6 +7,21 @@
 const MAX_BILLED_DAYS = 7;     // billing stops after a week: a forgotten car cannot freeze the page in a loop
 const PRICE_STEP      = 0.1;   // totals are rounded UP to this (10 tetri)
 const FLOAT_NOISE     = 1e-9;  // subtracted before rounding so 1.0000000001 does not become 1.1
+const MAX_RATE        = 1000;  // ₾ per hour: the most an admin may type, so a typo cannot make a nonsense tariff
+
+/* ================= EDITING ================= */
+
+/* A band after one of its numbers (`key`: f = from hour, t = to hour, r = price per hour) was edited.
+   Always a usable band: inside the day, at least one hour long, a price from 0 to MAX_RATE. When start and end
+   collide, the one that was not edited gives way. */
+function editBand(band, key, value) {
+  const number = Number.isFinite(value) ? value : 0;
+  const next = { ...band };
+  if (key === 'r') next.r = clamp(number, 0, MAX_RATE);
+  else if (key === 'f') next.f = clamp(Math.round(number), 0, band.t - 1);
+  else if (key === 't') next.t = clamp(Math.round(number), band.f + 1, 24);
+  return next;
+}
 
 /* ================= FEE ================= */
 
@@ -48,8 +63,12 @@ function rateAt(ms) {
 /* Two decimals is all money ever needs; this removes 0.30000000000000004-style noise. */
 const roundMoney = x => Math.round(x * 100) / 100;
 
-/* "2 h 05 min" for a length of time in ms. */
+/* "2 h 05 min" for a length of time in ms; from 24 h on the days come first ("1 d 2 h 05 min"). */
+const MINUTES_PER_DAY = 1440;
 function durTxt(ms) {
-  const m = Math.max(0, Math.round(ms / MIN));
-  return Math.floor(m / 60) + ' ' + t('h') + ' ' + pad(m % 60) + ' ' + t('m');
+  const total = Math.max(0, Math.round(ms / MIN));
+  const days  = Math.floor(total / MINUTES_PER_DAY);
+  const hours = Math.floor((total % MINUTES_PER_DAY) / 60);
+  const clock = hours + ' ' + t('h') + ' ' + pad(total % 60) + ' ' + t('m');
+  return days ? days + ' ' + t('d_short') + ' ' + clock : clock;
 }

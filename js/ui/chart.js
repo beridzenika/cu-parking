@@ -3,26 +3,26 @@
 
 /* ================= RESIZE HANDLING ================= */
 
-const CHS = new Map(),
-  RO = new ResizeObserver(es => {
-    for (const e of es) {
-      const f = CHS.get(e.target);
-      f && f();
-    }
-  });
+const CHS = new Map();
+const RO = new ResizeObserver(es => {
+  for (const e of es) {
+    const f = CHS.get(e.target);
+    f && f();
+  }
+});
 function chart(svg, o) {
   if (!svg) return;
   const draw = () => {
-    const W = svg.clientWidth,
-      H = svg.clientHeight;
+    const W = svg.clientWidth;
+    const H = svg.clientHeight;
     if (!W || !H) return;
-    const pl = 42,
-      pr = 12,
-      pt = o.legend ? 30 : 10,
-      pb = 24;
-    const X = x => pl + ((x - o.x[0]) / (o.x[1] - o.x[0])) * (W - pl - pr),
-      Y = y => pt + (1 - (y - o.y[0]) / (o.y[1] - o.y[0])) * (H - pt - pb),
-      narrow = W < 520;
+    const pl = 42;
+    const pr = 12;
+    const pt = o.legend ? 30 : 10;
+    const pb = 24;
+    const X = x => pl + ((x - o.x[0]) / (o.x[1] - o.x[0])) * (W - pl - pr);
+    const Y = y => pt + (1 - (y - o.y[0]) / (o.y[1] - o.y[0])) * (H - pt - pb);
+    const narrow = W < 520;
     let s = '';
     for (const y of o.yt)
       s +=

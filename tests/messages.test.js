@@ -285,3 +285,16 @@ test('adopting another tab\'s state keeps this tab\'s own clock, language, theme
   assert.equal(app.run(`adoptSaved('garbage')`), false, 'damaged text changes nothing');
   assert.equal(app.run('S.msgs.length'), 1);
 });
+
+/* ---------- "I am late" with an earlier released booking ---------- */
+
+test('reportLate looks at the live booking, not at an older released one of the same car', () => {
+  const app = loadApp();
+  app.blank();
+  const t0 = app.clock.ms, nino = `{ email: 'nino.beridze@cu.edu.ge', plates: ['GG-104-ST'] }`;
+  app.exec(`S.res.push(
+    { id: 1, plate: 'GG-104-ST', status: 'noshow', auto: true, start: ${t0 - HOUR}, end: ${t0 + HOUR}, spot: 'C1', role: 'student' },
+    { id: 2, plate: 'GG-104-ST', status: 'booked', start: ${t0 + 3 * HOUR}, end: ${t0 + 5 * HOUR}, spot: 'C2', role: 'student' });`);
+  assert.equal(app.run(`reportLate(${nino}, 'GG-104-ST')`).ok, true);
+  assert.equal(app.run('S.res[1].holdExtra') > 0, true, 'the booked one got the extra hold');
+});

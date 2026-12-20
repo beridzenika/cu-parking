@@ -3,7 +3,8 @@
    passes in its bookings and stays, and tests/board.test.js checks the classification. */
 (function (root) {
   'use strict';
-  const MIN = 6e4, DAY = 864e5;
+  const MIN = 6e4;
+  const DAY = 864e5;
 
   /* ---------- rules ---------- */
   const ENDING_SOON = 15 * MIN;   // "ending" = this close to the booked end

@@ -18,12 +18,12 @@ const bandTableHTML = bands =>
   `<tbody>${bands.map(bandRowHTML).join('')}</tbody>`;
 
 RV.tariffs = () => {
-  const T = S.tariff,
-    mx = Math.max(...T.bands.map(b => b.r), 0.01),
-    hn = new Date(now()).getHours();
+  const T = S.tariff;
+  const mx = Math.max(...T.bands.map(b => b.r), 0.01);
+  const hn = new Date(now()).getHours();
   $('#dayband').innerHTML = Array.from({ length: 24 }, (_, h) => {
-    const b = T.bands.find(x => h >= x.f && h < x.t),
-      r = b ? b.r : 0;
+    const b = T.bands.find(x => h >= x.f && h < x.t);
+    const r = b ? b.r : 0;
     return `<div class="${h === hn ? 'now' : ''}" style="height:${18 + (r / mx) * 74}px;opacity:${0.35 + (0.65 * r) / mx}" title="${pad(h)}:00 · ${r} ₾">${r}</div>`;
   }).join('');
   $('#dayband').style.alignItems = 'end';
@@ -67,7 +67,6 @@ function renderCalculator() {
 /* ================= CLICKS AND INPUTS (admin only: gated in js/app.js) ================= */
 
 /* Limits for what an admin may type, so a typo cannot produce a nonsense tariff. */
-const MAX_RATE      = 1000;   // ₾ per hour
 const MAX_GRACE_MIN = 120;
 
 /* Clicks on the band table. Returns true when handled. */
@@ -87,8 +86,7 @@ function tariffClick(btn) {
 function applyTariffEdit(input) {
   const d = input.dataset;
   if (d.band != null) {
-    const band = S.tariff.bands[+d.band];
-    band[d.k] = clamp(parseFloat(input.value) || 0, 0, d.k === 'r' ? MAX_RATE : 24);
+    S.tariff.bands[+d.band] = editBand(S.tariff.bands[+d.band], d.k, parseFloat(input.value));
     S.tariff.bands.sort((a, b) => a.f - b.f);
     $('#bandTbl').innerHTML = '';
     input.blur();

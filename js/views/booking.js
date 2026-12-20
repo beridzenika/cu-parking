@@ -27,7 +27,8 @@ const priceText = total => (total > 0 ? gel(total) : t('bk_free'));
 /* The person's own details for a quick booking (users book their own car; admins use the form). */
 function bookingBase() {
   if (ROLE !== 'user' || !ME || !ME.plates.length) return null;
-  const plate = ME.plates[0], v = S.veh[plate];
+  const plate = ME.plates[0];
+  const v = S.veh[plate];
   return { plate, name: v ? v.name : ME.name, role: ME.role, owner: ME.email, needs: Booking.needsFor(v) };
 }
 
@@ -112,7 +113,8 @@ function spotOffer(id) {
   const none = { button: '', note: '' };
   const base = bookingBase();
   if (!base) return none;
-  const at = viewAtNow(), start = at || Booking.earliestStart(now());
+  const at = viewAtNow();
+  const start = at || Booking.earliestStart(now());
   const draft = { ...base, start, end: start + 2 * HOUR };
   const status = spotStatus(id, at);
   const why = status.st === 'o' ? 'occ' : spotCheck(id, draft);
@@ -188,7 +190,8 @@ const plateFieldHTML = plate =>
   (plateNeedsConfirm(plate) ? `<p class="warn">${t('plate_odd_short')}</p>` : '');
 
 function reviewHTML() {
-  const d = bkDraft(), check = Booking.validate(d, now());
+  const d = bkDraft();
+  const check = Booking.validate(d, now());
   const problem = check.ok ? bookingProblem(d) : null;                       // conflict | inside | limit
   const allowed = resFacts(d).allowed;
   const free = check.ok ? availableSpots(d) : [];                           // every allowed, free bay, best first
@@ -246,7 +249,8 @@ function summaryHTML(d, spot, fee) {
 }
 
 function doneHTML() {
-  const r = BK.res, fee = calcFee(r.start, r.end, r.role);
+  const r = BK.res;
+  const fee = calcFee(r.start, r.end, r.role);
   return `<div class="bkdone"><span class="bkcheck" aria-hidden="true">✓</span><h2>${t('bk_done_h')}</h2>
   <p>${t('bk_done_p', { s: r.spot, p: r.plate, w: when(r.start) })}</p></div>
   ${summaryHTML(r, r.spot, fee)}

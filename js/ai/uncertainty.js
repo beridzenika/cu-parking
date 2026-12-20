@@ -49,9 +49,9 @@ function bnQuery(q, ev) {
       out[asg[q]] += p;
       return;
     }
-    const v = BN.order[i],
-      V = BN.vars[v],
-      pr = V.cpt(...V.par.map(x => asg[x]));
+    const v = BN.order[i];
+    const V = BN.vars[v];
+    const pr = V.cpt(...V.par.map(x => asg[x]));
     V.dom.forEach((d, j) => {
       if (ev[v] != null && ev[v] !== d) return;
       rec(i + 1, { ...asg, [v]: d }, p * pr[j]);

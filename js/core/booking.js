@@ -3,7 +3,8 @@
    unit-tested in Node (tests/booking.test.js). The pricing itself is passed in as `quote`. */
 (function (root) {
   'use strict';
-  const MIN = 6e4, HOUR = 36e5;
+  const MIN = 6e4;
+  const HOUR = 36e5;
 
   /* ---------- rules ---------- */
   const MIN_STAY = 30 * MIN;
@@ -109,7 +110,8 @@
 
   /* Totals for a list of bookings: money already paid, and the estimate for bookings still to come. */
   function summarize(list, sessions, quote) {
-    let paid = 0, upcoming = 0;
+    let paid = 0;
+    let upcoming = 0;
     for (const res of list) {
       const { amount, kind } = costOf(res, sessions, quote);
       if (kind === 'paid') paid += amount;

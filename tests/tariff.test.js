@@ -57,3 +57,27 @@ test('rateAt gives the band rate for a time of day', () => {
   assert.equal(app.run(`rateAt(${at(9)})`), 3);
   assert.equal(app.run(`rateAt(${at(3)})`), 0.5);
 });
+
+/* ---------- editing a band ---------- */
+
+test('editBand keeps every band at least one hour long and inside the day', () => {
+  const edit = (band, key, value) => app.run(`editBand(${JSON.stringify(band)}, ${JSON.stringify(key)}, ${value})`);
+  assert.deepEqual(edit({ f: 8, t: 13, r: 3 }, 't', 5), { f: 8, t: 9, r: 3 }, 'end cannot be before start + 1');
+  assert.deepEqual(edit({ f: 8, t: 13, r: 3 }, 'f', 20), { f: 12, t: 13, r: 3 }, 'start cannot pass end - 1');
+  assert.deepEqual(edit({ f: 8, t: 13, r: 3 }, 't', 99), { f: 8, t: 24, r: 3 });
+  assert.deepEqual(edit({ f: 8, t: 13, r: 3 }, 'r', -4), { f: 8, t: 13, r: 0 });
+  assert.deepEqual(edit({ f: 8, t: 13, r: 3 }, 'r', 5000), { f: 8, t: 13, r: 1000 });
+  assert.deepEqual(edit({ f: 8, t: 13, r: 3 }, 'r', NaN), { f: 8, t: 13, r: 0 });
+});
+
+/* ---------- long durations read in days ---------- */
+
+test('durTxt shows hours and minutes under a day, and days once a stay reaches 24 h', () => {
+  const dur = ms => app.run(`durTxt(${ms})`);
+  const MINUTE = 6e4, HR = 36e5, DAY = 864e5;
+  assert.equal(dur(125 * MINUTE), '2 h 05 min');
+  assert.equal(dur(23 * HR + 59 * MINUTE), '23 h 59 min');
+  assert.equal(dur(DAY), '1 d 0 h 00 min');
+  assert.equal(dur(2 * DAY + 3 * HR + 5 * MINUTE), '2 d 3 h 05 min');
+  assert.equal(dur(-5), '0 h 00 min');
+});

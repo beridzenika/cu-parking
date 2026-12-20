@@ -2,10 +2,10 @@
    character images, that reads licence plates from a photo: find the characters, classify each one,
    then check the Georgian plate format (AA-123-AA). */
 
-const CH = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
-  NI = 256,
-  NH = 64,
-  NO = 36;
+const CH = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const NI = 256;
+const NH = 64;
+const NO = 36;
 const TRAIN_PER_FONT = 8;     // drawings of each character in each font
 const LEARN_RATE = 0.03;      // first epoch; multiplied by LR_DECAY every epoch
 const LR_DECAY = 0.88;
@@ -34,10 +34,10 @@ const sc = document.createElement('canvas');
 sc.width = sc.height = 64;
 const sg = sc.getContext('2d', { willReadFrequently: true });
 function bbox(B, w, h) {
-  let x0 = w,
-    y0 = h,
-    x1 = -1,
-    y1 = -1;
+  let x0 = w;
+  let y0 = h;
+  let x1 = -1;
+  let y1 = -1;
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++)
       if (B[y * w + x]) {
@@ -49,20 +49,20 @@ function bbox(B, w, h) {
   return x1 < 0 ? null : [x0, y0, x1, y1];
 }
 function toVec(B, w, bx) {
-  const [x0, y0, x1, y1] = bx,
-    bw = x1 - x0 + 1,
-    bh = y1 - y0 + 1,
-    k = 13 / Math.max(bw, bh),
-    ox = (16 - bw * k) / 2,
-    oy = (16 - bh * k) / 2,
-    v = new Float32Array(NI);
+  const [x0, y0, x1, y1] = bx;
+  const bw = x1 - x0 + 1;
+  const bh = y1 - y0 + 1;
+  const k = 13 / Math.max(bw, bh);
+  const ox = (16 - bw * k) / 2;
+  const oy = (16 - bh * k) / 2;
+  const v = new Float32Array(NI);
   for (let Y = 0; Y < 16; Y++)
     for (let X = 0; X < 16; X++) {
       let s = 0;
       for (let a = 0; a < 3; a++)
         for (let b = 0; b < 3; b++) {
-          const sx = x0 + Math.floor((X + (b + 0.5) / 3 - ox) / k),
-            sy = y0 + Math.floor((Y + (a + 0.5) / 3 - oy) / k);
+          const sx = x0 + Math.floor((X + (b + 0.5) / 3 - ox) / k);
+          const sy = y0 + Math.floor((Y + (a + 0.5) / 3 - oy) / k);
           if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1 && sx >= 0 && sx < w && B[sy * w + sx]) s++;
         }
       v[Y * 16 + X] = s / 9;
@@ -93,26 +93,29 @@ function charVec(ch, font, r, hard = false) {
     sg.strokeText(ch, 0, 0);
   }
   sg.filter = 'none';
-  const d = sg.getImageData(0, 0, 64, 64).data,
-    B = new Uint8Array(4096),
-    threshold = hard ? 100 + r() * 70 : 140,
-    noise = hard ? r() * 90 : 0;
+  const d = sg.getImageData(0, 0, 64, 64).data;
+  const B = new Uint8Array(4096);
+  const threshold = hard ? 100 + r() * 70 : 140;
+  const noise = hard ? r() * 90 : 0;
   for (let i = 0; i < 4096; i++) B[i] = d[i * 4] + (r() - 0.5) * noise < threshold ? 1 : 0;
   const bx = bbox(B, 64, 64);
   return bx ? toVec(B, 64, bx) : null;
 }
-let W1, b1, W2, b2;
-const hB = new Float32Array(NH),
-  pB = new Float32Array(NO),
-  dz = new Float32Array(NO),
-  dh = new Float32Array(NH);
+let W1;
+let b1;
+let W2;
+let b2;
+const hB = new Float32Array(NH);
+const pB = new Float32Array(NO);
+const dz = new Float32Array(NO);
+const dh = new Float32Array(NH);
 function nnInit() {
-  const r = mulberry(3),
-    g = () => {
-      let u = 0;
-      while (!u) u = r();
-      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r());
-    };
+  const r = mulberry(3);
+  const g = () => {
+    let u = 0;
+    while (!u) u = r();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r());
+  };
   W1 = Float32Array.from({ length: NH * NI }, () => g() * Math.sqrt(2 / NI));
   b1 = new Float32Array(NH);
   W2 = Float32Array.from({ length: NO * NH }, () => g() * Math.sqrt(2 / NH));
@@ -151,15 +154,15 @@ function trainStep(x, y, lr) {
     dh[j] = hB[j] > 0 ? s : 0;
   }
   for (let k = 0; k < NO; k++) {
-    const o = k * NH,
-      g = lr * dz[k];
+    const o = k * NH;
+    const g = lr * dz[k];
     for (let j = 0; j < NH; j++) W2[o + j] -= g * hB[j];
     b2[k] -= g;
   }
   for (let j = 0; j < NH; j++) {
     if (!dh[j]) continue;
-    const o = j * NI,
-      g = lr * dh[j];
+    const o = j * NI;
+    const g = lr * dh[j];
     for (let i = 0; i < NI; i++) if (x[i]) W1[o + i] -= g * x[i];
     b1[j] -= g;
   }
@@ -173,8 +176,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
    stroke thickness (so the network learns the letter, not one exact picture). Returns { tr, va } as
    lists of [vector, class]. Validation images are drawn separately and never trained on. */
 function makeTrainingSet(r) {
-  const tr = [],
-    va = [];
+  const tr = [];
+  const va = [];
   for (let y = 0; y < NO; y++)
     for (const f of FONTS) {
       for (let a = 0; a < TRAIN_PER_FONT; a++) {
@@ -310,8 +313,8 @@ function thickness(M, w, h, grow) {
 function lookVectors(M, w, h, bx) {
   const looks = [];
   for (const grow of [0, 1, -1]) {
-    const m = grow ? thickness(M, w, h, grow) : M,
-      b = grow ? bbox(m, w, h) : bx;
+    const m = grow ? thickness(M, w, h, grow) : M;
+    const b = grow ? bbox(m, w, h) : bx;
     if (!b) continue;
     looks.push(toVec(m, w, b));
     looks.push(toVec(m, w, [b[0] - LOOK_EDGE_PAD, b[1], b[2] + LOOK_EDGE_PAD, b[3]]));
@@ -335,19 +338,19 @@ function otsu(gray) {
   const n = gray.length;
   let sum = 0;
   for (let i = 0; i < 256; i++) sum += i * h[i];
-  let sB = 0,
-    wB = 0,
-    best = 0,
-    thr = 128;
+  let sB = 0;
+  let wB = 0;
+  let best = 0;
+  let thr = 128;
   for (let i = 0; i < 256; i++) {
     wB += h[i];
     if (!wB) continue;
     const wF = n - wB;
     if (!wF) break;
     sB += i * h[i];
-    const mB = sB / wB,
-      mF = (sum - sB) / wF,
-      b = wB * wF * (mB - mF) ** 2;
+    const mB = sB / wB;
+    const mF = (sum - sB) / wF;
+    const b = wB * wF * (mB - mF) ** 2;
     if (b > best) {
       best = b;
       thr = i;
@@ -356,9 +359,9 @@ function otsu(gray) {
   return thr;
 }
 function components(B, w, h) {
-  const lab = new Int32Array(w * h),
-    comps = [],
-    st = [];
+  const lab = new Int32Array(w * h);
+  const comps = [];
+  const st = [];
   let id = 0;
   for (let i = 0; i < w * h; i++) {
     if (!B[i] || lab[i]) continue;
@@ -367,9 +370,9 @@ function components(B, w, h) {
     st.push(i);
     lab[i] = id;
     while (st.length) {
-      const p = st.pop(),
-        x = p % w,
-        y = (p - x) / w;
+      const p = st.pop();
+      const x = p % w;
+      const y = (p - x) / w;
       c.n++;
       if (x < c.x0) c.x0 = x;
       if (x > c.x1) c.x1 = x;
@@ -377,8 +380,8 @@ function components(B, w, h) {
       if (y > c.y1) c.y1 = y;
       for (let dy = -1; dy <= 1; dy++)
         for (let dx = -1; dx <= 1; dx++) {
-          const nx = x + dx,
-            ny = y + dy;
+          const nx = x + dx;
+          const ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
           const q = ny * w + nx;
           if (B[q] && !lab[q]) {
@@ -392,8 +395,8 @@ function components(B, w, h) {
   return { lab, comps };
 }
 function readPlate(src, rect) {
-  const H = 96,
-    W = clamp(Math.round((rect.w * H) / rect.h), 40, 720);
+  const H = 96;
+  const W = clamp(Math.round((rect.w * H) / rect.h), 40, 720);
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -401,8 +404,8 @@ function readPlate(src, rect) {
   g.fillStyle = '#fff';
   g.fillRect(0, 0, W, H);
   g.drawImage(src, rect.x, rect.y, rect.w, rect.h, 0, 0, W, H);
-  const d = g.getImageData(0, 0, W, H).data,
-    gray = new Uint8Array(W * H);
+  const d = g.getImageData(0, 0, W, H).data;
+  const gray = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++)
     gray[i] = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) | 0;
   const thr = otsu(gray);
@@ -411,9 +414,9 @@ function readPlate(src, rect) {
     for (let i = 0; i < W * H; i++) B[i] = gray[i] < thr !== inv ? 1 : 0;
     const { lab, comps } = components(B, W, H);
     let cand = comps.filter(c => {
-      const w = c.x1 - c.x0 + 1,
-        h = c.y1 - c.y0 + 1,
-        fill = c.n / (w * h);
+      const w = c.x1 - c.x0 + 1;
+      const h = c.y1 - c.y0 + 1;
+      const fill = c.n / (w * h);
       return (
         h >= 0.28 * H &&
         h <= 0.97 * H &&
@@ -428,8 +431,8 @@ function readPlate(src, rect) {
       );
     });
     if (cand.length) {
-      const hs = cand.map(c => c.y1 - c.y0 + 1).sort((a, b) => a - b),
-        med = hs[hs.length >> 1];
+      const hs = cand.map(c => c.y1 - c.y0 + 1).sort((a, b) => a - b);
+      const med = hs[hs.length >> 1];
       cand = cand.filter(c => {
         const h = c.y1 - c.y0 + 1;
         return h >= 0.75 * med && h <= 1.3 * med;
@@ -438,17 +441,17 @@ function readPlate(src, rect) {
     cand = readingOrder(cand); // one line left to right, or two lines top to bottom
     return { B, lab, cand };
   };
-  const sa = seg(false),
-    sb = seg(true),
-    score = x => (x.cand.length ? -Math.abs(x.cand.length - 7) : -99);
+  const sa = seg(false);
+  const sb = seg(true);
+  const score = x => (x.cand.length ? -Math.abs(x.cand.length - 7) : -99);
   let { B, lab, cand } = score(sa) >= score(sb) ? sa : sb;
   if (cand.length && cand.length < 7) {
-    const wd = cand.map(c => c.x1 - c.x0 + 1).sort((a, b) => a - b),
-      mw = wd[wd.length >> 1],
-      out = [];
+    const wd = cand.map(c => c.x1 - c.x0 + 1).sort((a, b) => a - b);
+    const mw = wd[wd.length >> 1];
+    const out = [];
     for (const c of cand) {
-      const w = c.x1 - c.x0 + 1,
-        k = Math.round(w / mw);
+      const w = c.x1 - c.x0 + 1;
+      const k = Math.round(w / mw);
       if (k < 2 || w < 1.5 * mw) {
         out.push(c);
         continue;
@@ -462,8 +465,8 @@ function readPlate(src, rect) {
       for (let i = 1; i <= k; i++) {
         let cut = c.x1;
         if (i < k) {
-          const tgt = c.x0 + Math.round((w * i) / k),
-            r = Math.round((w / k) * 0.2);
+          const tgt = c.x0 + Math.round((w * i) / k);
+          const r = Math.round((w / k) * 0.2);
           let best = 1e9;
           for (let x = tgt - r; x <= tgt + r; x++) {
             const v = col(x);
@@ -480,9 +483,9 @@ function readPlate(src, rect) {
     cand = out;
   }
   if (cand.length > 9) cand = cand.slice(0, 9);
-  const seven = cand.length === 7,
-    isL = k => k >= 10,
-    isD = k => k < 10;
+  const seven = cand.length === 7;
+  const isL = k => k >= 10;
+  const isD = k => k < 10;
   const chars = cand.map((c, i) => {
     const M = new Uint8Array(W * H);
     for (let y = c.y0; y <= c.y1; y++)
@@ -496,8 +499,8 @@ function readPlate(src, rect) {
     const allowed = seven ? (i < 2 || i > 4 ? isL : isD) : null;
     let p = fwd(v);
     if (classifyP(p, allowed).p < RETRY_P) p = meanProbs(lookVectors(M, W, H, bx));   // unsure: look again
-    const best = classifyP(p, allowed),
-      free = classifyP(p, null);
+    const best = classifyP(p, allowed);
+    const free = classifyP(p, null);
     return { ...best, p: settledConfidence(best, free), free, v, box: [c.x0, c.y0, c.x1, c.y1] };
   });
   /* The position rule fixes look-alikes (A vs 4) when the network is unsure. When it is SURE a character is the

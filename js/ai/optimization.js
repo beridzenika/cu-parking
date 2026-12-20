@@ -24,11 +24,11 @@ function optimize() {
         !S.res.some(o => o.status === 'arrived' && o.spot === sp.id && overlap(o, r)),
     ).map(sp => sp.id);
   });
-  const R = R0.filter((r, i) => dom[i].length),
-    D = dom.filter(d => d.length);
+  const R = R0.filter((r, i) => dom[i].length);
+  const D = dom.filter(d => d.length);
   if (R.length < OPT_MIN_BOOKINGS) return null;
-  const pref = R.map(r => resFacts(r).prefer),
-    wt = R.map(distanceWeight);
+  const pref = R.map(r => resFacts(r).prefer);
+  const wt = R.map(distanceWeight);
   const conflicts = a => {
     let n = 0;
     for (let i = 0; i < a.length; i++)
@@ -40,18 +40,18 @@ function optimize() {
     for (let i = 0; i < a.length; i++) c += typeCost(SP[a[i]], pref[i], wt[i]);
     return c + conflicts(a) * CLASH_PENALTY;
   };
-  let cur = R.map((r, i) => (D[i].includes(r.spot) ? r.spot : D[i][0])),
-    cc = cost(cur);
-  const start = cc,
-    startConf = conflicts(cur);
-  let best = cur.slice(),
-    bc = cc;
+  let cur = R.map((r, i) => (D[i].includes(r.spot) ? r.spot : D[i][0]));
+  let cc = cost(cur);
+  const start = cc;
+  const startConf = conflicts(cur);
+  let best = cur.slice();
+  let bc = cc;
   const trace = [cc];
   let T = OPT_START_TEMP;
   const rng = Math.random;
   for (let it = 0; it < OPT_ITERATIONS; it++) {
-    const n = cur.slice(),
-      i = (rng() * R.length) | 0;
+    const n = cur.slice();
+    const i = (rng() * R.length) | 0;
     if (rng() < 0.5) {
       const j = (rng() * R.length) | 0;
       if (D[i].includes(n[j]) && D[j].includes(n[i])) [n[i], n[j]] = [n[j], n[i]];

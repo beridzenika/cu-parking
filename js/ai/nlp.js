@@ -171,9 +171,9 @@ function feats(text) {
     .toLowerCase()
     .replace(/[a-z]{2}[-\s]?\d{3}[-\s]?[a-z]{2}/g, ' ')
     .replace(/\d+/g, ' ');
-  const toks = s.split(/[^a-zა-ჿ]+/).filter(Boolean),
-    stems = [],
-    f = [];
+  const toks = s.split(/[^a-zა-ჿ]+/).filter(Boolean);
+  const stems = [];
+  const f = [];
   for (const w of toks) {
     const st = stem(w);
     stems.push(st);
@@ -204,9 +204,9 @@ const NB = { cnt: {}, tot: {}, prior: {}, vocab: new Set(), n: 0 };
   NB.n = N;
 })();
 function nbClassify(text) {
-  const { f, toks, stems } = feats(text),
-    V = NB.vocab.size,
-    known = f.filter(x => NB.vocab.has(x));
+  const { f, toks, stems } = feats(text);
+  const V = NB.vocab.size;
+  const known = f.filter(x => NB.vocab.has(x));
   const sc = {};
   for (const c in NB.cnt) {
     let s = NB.prior[c];
@@ -224,8 +224,8 @@ function nbClassify(text) {
   return { ranked, toks, stems, nf: f.length, known: known.length };
 }
 function entities(text) {
-  const e = {},
-    lo = text.toLowerCase();
+  const e = {};
+  const lo = text.toLowerCase();
   const pm = text.match(/([A-Za-z]{2})[-\s]?(\d{3})[-\s]?([A-Za-z]{2})/);
   if (pm) e.plate = (pm[1] + '-' + pm[2] + '-' + pm[3]).toUpperCase();
   let rest = pm ? text.replace(pm[0], ' ') : text;
@@ -234,11 +234,13 @@ function entities(text) {
     e.dur = parseFloat(m[1].replace(',', '.'));
     rest = rest.replace(m[0], ' ');
   }
-  let h = null,
-    mi = 0;
-  if ((m = rest.match(/(\d{1,2})[:.](\d{2})/))) {
+  let h = null;
+  let mi = 0;
+  if ((m = rest.match(/(\d{1,2})[:.](\d{2})\s*(am|pm)?/i))) {
     h = +m[1];
     mi = +m[2];
+    // "7:30 pm" is 19:30, "12:15 am" is 00:15; without am/pm the hour is already a 24-hour one.
+    if (m[3]) h = (h % 12) + (m[3].toLowerCase() === 'pm' ? 12 : 0);
   } else if ((m = rest.match(/(\d{1,2})\s*(am|pm)/i))) {
     h = (+m[1] % 12) + (m[2].toLowerCase() === 'pm' ? 12 : 0);
   } else if ((m = rest.match(/(?:at|around|by|after)\s+(\d{1,2})(?!\d)/i))) {

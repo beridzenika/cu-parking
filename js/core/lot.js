@@ -9,21 +9,21 @@ const CS = 20;
 /* The aisle between the tree-side bays and the building bays was wider than in the real lot, so the whole
    building side sits LOWER_SHIFT units higher. It is two grid cells, so the route grid stays aligned. */
 const LOWER_SHIFT = 2 * CS;
-const VW = 970,
-  VH = 330 - LOWER_SHIFT,
-  GW = Math.ceil(VW / CS),
-  GH = Math.ceil(VH / CS);
+const VW = 970;
+const VH = 330 - LOWER_SHIFT;
+const GW = Math.ceil(VW / CS);
+const GH = Math.ceil(VH / CS);
 /* The tree-side wall left of the entrance slopes from (10,73) up to (465,28), so both end walls are the same height. */
-const TILT = Math.atan(45 / 455),
-  drop = x => (Math.max(0, 465 - x) * 45) / 455;
+const TILT = Math.atan(45 / 455);
+const drop = x => (Math.max(0, 465 - x) * 45) / 455;
 const tilted = (x, y) => [
   465 + (x - 465) * Math.cos(TILT) + (y - 28) * Math.sin(TILT),
   28 - (x - 465) * Math.sin(TILT) + (y - 28) * Math.cos(TILT),
 ];
 function walkable(r, c) {
   if (r < 0 || c < 0 || r >= GH || c >= GW) return false;
-  const x = c * CS + 10,
-    y = r * CS + 10;
+  const x = c * CS + 10;
+  const y = r * CS + 10;
   const aisle =
     x >= 20 &&
     x <= 945 &&
@@ -34,13 +34,13 @@ function walkable(r, c) {
   return aisle || (x >= 465 && x <= 515 && y <= 95);
 }
 /* The building tower in the middle of the lower row: its walls (x) and the top edge (y). The bays end beside it. */
-const TOWER_LEFT = 395,
-  TOWER_RIGHT = 575,
-  TOWER_TOP = 210 - LOWER_SHIFT;
-const ENT = [0, 24],
-  DOOR = [9 - LOWER_SHIFT / CS, 24];
-const SPOTS = [],
-  SP = {};
+const TOWER_LEFT = 395;
+const TOWER_RIGHT = 575;
+const TOWER_TOP = 210 - LOWER_SHIFT;
+const ENT = [0, 24];
+const DOOR = [9 - LOWER_SHIFT / CS, 24];
+const SPOTS = [];
+const SP = {};
 function addSpot(id, z, type, kind, cx, cy, W, L, deg, mx, my) {
   if (z === 'A') {
     [cx, cy] = tilted(cx, cy);
@@ -100,32 +100,32 @@ function addSpot(id, z, type, kind, cx, cy, W, L, deg, mx, my) {
     );
   }
   for (let i = 0; i < 13; i++) {
-    const id = 'C' + (i + 1),
-      x = 33 + i * 27;
+    const id = 'C' + (i + 1);
+    const x = 33 + i * 27;
     addSpot(id, 'C', i >= 11 ? 'vip' : 'reg', 'perp', x, 264 - LOWER_SHIFT, 26, 52, 180, x, 238 - LOWER_SHIFT);
   }
   for (let i = 0; i < 13; i++) {
-    const id = 'D' + (i + 1),
-      x = 611 + i * 27;
+    const id = 'D' + (i + 1);
+    const x = 611 + i * 27;
     addSpot(id, 'D', i <= 1 ? 'vip' : 'reg', 'perp', x, 264 - LOWER_SHIFT, 26, 52, 180, x, 238 - LOWER_SHIFT);
   }
 }
 const WALK = {};
 {
-  const dist = new Map(),
-    q = [DOOR];
+  const dist = new Map();
+  const q = [DOOR];
   dist.set(DOOR[0] * GW + DOOR[1], 0);
   while (q.length) {
-    const [r, c] = q.shift(),
-      d = dist.get(r * GW + c);
+    const [r, c] = q.shift();
+    const d = dist.get(r * GW + c);
     for (const [a, b] of [
       [1, 0],
       [-1, 0],
       [0, 1],
       [0, -1],
     ]) {
-      const nr = r + a,
-        nc = c + b;
+      const nr = r + a;
+      const nc = c + b;
       if (walkable(nr, nc) && !dist.has(nr * GW + nc)) {
         dist.set(nr * GW + nc, d + 1);
         q.push([nr, nc]);

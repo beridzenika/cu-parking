@@ -118,7 +118,9 @@ function driverSays(person, text, plate = null) {
 function reportLate(person, plate0) {
   const plate = normPlate(plate0);
   if (!person || !plate || !(person.plates || []).includes(plate)) return { ok: false, reason: 'not_yours' };
-  const res = S.res.find(r => r.plate === plate && (r.status === 'booked' || r.status === 'noshow') && r.end > now());
+  const live = r => r.plate === plate && r.end > now();
+  // A live booking wins over an older released one of the same car: that one is not what the driver is late for.
+  const res = S.res.find(r => live(r) && r.status === 'booked') || S.res.find(r => live(r) && r.status === 'noshow');
   if (!res) return { ok: false, reason: 'no_booking' };
   if (res.status === 'noshow') return { ok: false, reason: 'released' };
   if (res.holdExtra) return { ok: false, reason: 'already' };

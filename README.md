@@ -191,7 +191,12 @@ What can go wrong, and what the app does:
 - **Money:** nothing is charged when you book. The price shown is an estimate from the tariff; you pay when
   you leave, for the time you actually parked.
 - Every booking path ends in `reserve()` (`js/core/operations.js`), which re-validates time, car, person and
-  bay, so the form, the dialog and the assistant cannot grant more than the rules allow.
+  bay, so the form, the dialog and the assistant cannot grant more than the rules allow. It also stores the
+  plate in its normal form (so `gg 104 st` and `GG-104-ST` are one car), refuses an unknown role or need, and
+  sets the booking's id, status and creation time itself.
+- **Tariff bands** are kept usable while an admin edits them: inside the day, at least one hour long, a price
+  from 0 to 1000 ₾/h (`editBand()` in `js/core/tariff.js`). Gaps and overlaps between bands are still allowed
+  but shown as a warning on the Tariffs screen.
 
 ## Plate reading from a photo
 

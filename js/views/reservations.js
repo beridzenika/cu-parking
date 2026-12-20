@@ -41,7 +41,7 @@ RV.reservations = () => {
 /* The plate suggestions: an admin may book any registered car, a user only their own. */
 function fillPlateList() {
   const known = ROLE === 'admin' ? Object.keys(S.veh) : ME.plates.filter(p => S.veh[p]);
-  $('#plates').innerHTML = known.map(p => `<option value="${p}">${esc(S.veh[p].name)}</option>`).join('');
+  $('#plates').innerHTML = known.map(p => `<option value="${esc(p)}">${esc(S.veh[p].name)}</option>`).join('');
 }
 
 /* ================= BOOKINGS TABLES ================= */
@@ -115,9 +115,9 @@ function resTableUser(list) {
 /* ================= BOOKING FORM ================= */
 
 function resDraft() {
-  const day = +$('#rfDay').value || 0,
-    time = $('#rfTime').value,
-    dur = clamp(parseFloat($('#rfDur').value) || 2, 0.5, 12);
+  const day = +$('#rfDay').value || 0;
+  const time = $('#rfTime').value;
+  const dur = clamp(parseFloat($('#rfDur').value) || 2, 0.5, 12);
   // "Now" follows the clock, so it can never become a past time while the form sits open.
   const start = time === 'now' ? Booking.earliestStart(now()) : Booking.atDayTime(day, time || '09:00', now());
   const plate = normPlate($('#rfPlate').value);
@@ -139,21 +139,29 @@ function showOddPlateNotice(plate) {
   if (odd) $('#rfOddText').innerHTML = t('plate_odd_ok', { p: plate });   // t() escapes the plate
 }
 function resPreview() {
-  const d = resDraft(),
-    f = resFacts(d),
-    p = arrivalP(d),
-    sp = bestSpotFor(d),
-    rel = d.plate ? reliability(d.plate) : null,
-    adm = ROLE === 'admin',
-    fee = calcFee(d.start, d.end, d.role),
-    ck = Booking.validate(d, now());
+  const d = resDraft();
+  const f = resFacts(d);
+  const adm = ROLE === 'admin';
+  const p = adm ? arrivalP(d) : null;
+  const sp = bestSpotFor(d);
+  const rel = adm && d.plate ? reliability(d.plate) : null;
+  const fee = calcFee(d.start, d.end, d.role);
+  const ck = Booking.validate(d, now());
   $('#rfErr').textContent = d.plate && !ck.ok ? bkErrText(ck) : ''; // problems show right under the form, not in a toast
   showOddPlateNotice(d.plate);
+  // The rule base and the arrival model are admin-only: for anyone else they are never put in the page at all
+  // (a `hidden` attribute would leave them readable in the page source).
+  const adminLines = adm
+    ? `<div>${t('kb_allowed')}:<b>${[...f.allowed].map(typeLab).join(', ')}</b>${f.prefer ? ' · ' + t('kb_prefer') + ': <b>' + typeLab(f.prefer) + '</b>' : ''}</div>`
+    : '';
+  const adminModel = adm
+    ? `<div class="pl"><span>${t('p_on')} ${pct(p.ontime)} · ${t('p_late')} ${pct(p.late)} · ${t('p_noshow')} ${pct(p.noshow)}</span></div>${pBar(p)}` +
+      `<div class="note" style="margin:0">${t('rel_' + (rel || 'none'))} · ${t('hold_v', { m: holdForLateness(p.late) })}</div>`
+    : '';
   $('#rfPred').innerHTML =
-    `<div${adm ? '' : ' hidden'}>${t('kb_allowed')}:<b>${[...f.allowed].map(typeLab).join(', ')}</b>${f.prefer ? ' · ' + t('kb_prefer') + ': <b>' + typeLab(f.prefer) + '</b>' : ''}</div>
+    `${adminLines}
  <div>${sp ? t('suggest_spot', { s: sp, m: metres(sp, d.role) }) : `<span class="warn">${t('no_spot')}</span>`}</div>
- <div class="pl"${adm ? '' : ' hidden'}><span>${t('p_on')} ${pct(p.ontime)} · ${t('p_late')} ${pct(p.late)} · ${t('p_noshow')} ${pct(p.noshow)}</span></div>${adm ? pBar(p) : ''}
- <div class="note" style="margin:0"${adm ? '' : ' hidden'}>${t('rel_' + (rel || 'none'))} · ${t('hold_v', { m: holdForLateness(p.late) })}</div>
+ ${adminModel}
  <div class="pl"><span>${t('bk_price')}: <b>${priceText(fee.total)}</b></span></div>`;
 }
 
@@ -173,7 +181,8 @@ function optSummaryHTML() {
 }
 
 function renderOpt() {
-  const o = S.opt, n = optimizableCount();
+  const o = S.opt;
+  const n = optimizableCount();
   $('#optOut').innerHTML = optSummaryHTML();
   $('#optFig').style.display = o ? '' : 'none';
   setDisabled($('#optBtn'), n < OPT_MIN_BOOKINGS, 'opt_need_two');

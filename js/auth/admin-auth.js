@@ -3,7 +3,9 @@
    Lockout and sessions come from kit.js. No DOM access, so it is unit-tested in Node. */
 (function (root) {
   'use strict';
-  const SEC = 1e3, MIN = 60 * SEC, HOUR = 60 * MIN;
+  const SEC = 1e3;
+  const MIN = 60 * SEC;
+  const HOUR = 60 * MIN;
 
   /* ---------- rules ---------- */
   const MAX_ATTEMPTS = 5;

@@ -118,8 +118,8 @@ RV.ai = () => {
   aiMl();
   aiNn();
   aiNlp();
-  const o = S.opt,
-    tr = o ? o.trace : [];
+  const o = S.opt;
+  const tr = o ? o.trace : [];
   chart($('#ch-opt2'), {
     x: [0, Math.max(1, tr.length - 1)],
     y: [0, Math.max(10, ...tr) * 1.05],
@@ -146,18 +146,18 @@ RV.ai = () => {
     <tbody>${RS.map(row).join('')}</tbody>`;
 };
 function aiSearch() {
-  const from = AIS.from === 'door' ? DOOR : ENT,
-    a = routeTo(AIS.to, from, true),
-    u = routeTo(AIS.to, from, false);
+  const from = AIS.from === 'door' ? DOOR : ENT;
+  const a = routeTo(AIS.to, from, true);
+  const u = routeTo(AIS.to, from, false);
   $('#aiSearch').innerHTML = `<div class="stats">${aiStat(t('path_len'), a.len - 1)}
     ${aiStat('A* ' + t('expanded'), a.explored)}${aiStat('UCS ' + t('expanded'), u.explored)}</div>
     <div class="lotwrap"><div class="lot">${lotHTML({ route: a, explored: true, sel: AIS.to, clickAttr: 'aispot' })}</div></div>
     <p class="note" style="margin:0">${t('search_lg')} ${t('route_rev')} ${t('search_pick')}</p>`;
 }
 function aiKb() {
-  const k = AIS.kb,
-    delta = { none: null, early: -25, ontime: 2, late: 12, taken: 3 }[k.res],
-    hasRes = k.res !== 'none';
+  const k = AIS.kb;
+  const delta = { none: null, early: -25, ontime: 2, late: 12, taken: 3 }[k.res];
+  const hasRes = k.res !== 'none';
   const { f, fired } = infer({
     known: true,
     role: k.role,
@@ -184,11 +184,11 @@ function aiKb() {
     <p class="note" style="margin:0">${t('kb_order', { o: fired.join(' → ') })}</p>`;
 }
 function aiBn() {
-  const b = AIS.bn,
-    ev = { W: b.W, S: b.S, E: b.E, R: b.R || null },
-    A = bnQuery('A', ev),
-    T = bnQuery('T', ev),
-    inv = bnQuery('T', { ...ev, A: 'late' });
+  const b = AIS.bn;
+  const ev = { W: b.W, S: b.S, E: b.E, R: b.R || null };
+  const A = bnQuery('A', ev);
+  const T = bnQuery('T', ev);
+  const inv = bnQuery('T', { ...ev, A: 'late' });
   $('#aiBnToday').textContent = t('bn_today', { w: t('w_' + S.weather), e: t(S.exam ? 'yes' : 'no') });
   const BAR_COLORS = ['var(--free)', 'var(--res)', 'var(--occ)'];
   const bar = (label, share, color) =>
@@ -199,14 +199,14 @@ function aiBn() {
     <p style="margin:0">${t('bn_hold', { m: holdForLateness(A.late) })}</p>`;
 }
 function aiMl() {
-  const m = AIS.ml,
-    tr = ML.rows.filter(x => !x.test),
-    te = ML.rows.filter(x => x.test);
+  const m = AIS.ml;
+  const tr = ML.rows.filter(x => !x.test);
+  const te = ML.rows.filter(x => x.test);
   let e = 0;
   for (const x of te) e += Math.abs(knn(x, m.k, tr) - x.occ);
   const mae = e / te.length;
-  const pred = [],
-    truth = [];
+  const pred = [];
+  const truth = [];
   for (let h = 7; h <= 22; h++) {
     pred.push([h, knn({ dow: m.dow, h, rain: m.rain, exam: m.exam }, m.k)]);
     truth.push([h, synthMean(m.dow, h, m.rain, m.exam)]);
@@ -262,11 +262,11 @@ function aiNn() {
 }
 function aiNnTest() {
   if (!NN.ready) return;
-  const r = Math.random,
-    ch = CH[(r() * NO) | 0],
-    f = FONTS[(r() * FONTS.length) | 0],
-    v = charVec(ch, f, r),
-    c = classify(v);
+  const r = Math.random;
+  const ch = CH[(r() * NO) | 0];
+  const f = FONTS[(r() * FONTS.length) | 0];
+  const v = charVec(ch, f, r);
+  const c = classify(v);
   const alternatives = c.alt.map(([a, p]) => a + ' ' + pct(p)).join(', ');
   $('#aiNn').innerHTML = `<div class="nnin"><canvas width="16" height="16" id="nnTestCv"></canvas><div>
     <p style="margin:0">${t('nn_true')}: <b>${ch}</b> · ${t('nn_pred')}: <b>${c.ch}</b> (${pct(c.p)})</p>
@@ -276,8 +276,8 @@ function aiNnTest() {
 function aiNlp() {
   const el = $('#aiNlp');
   if (!el) return;
-  const cl = nbClassify(AIS.nlp),
-    e = entities(AIS.nlp);
+  const cl = nbClassify(AIS.nlp);
+  const e = entities(AIS.nlp);
   el.innerHTML = nlpDbgHTML({ cl, e, intent: cl.ranked[0][0] });
 }
 

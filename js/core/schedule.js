@@ -4,7 +4,8 @@
    (tests/schedule.test.js). The app passes in its reservations and sessions. */
 (function (root) {
   'use strict';
-  const MIN = 6e4, HOUR = 36e5;
+  const MIN = 6e4;
+  const HOUR = 36e5;
 
   /* ---------- rules ---------- */
   const BUFFER       = 30 * MIN;   // gap kept between two bookings on one bay (and how early a bay shows as reserved)

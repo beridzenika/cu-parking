@@ -50,7 +50,8 @@ function enhanceSelect(select) {
 function refreshDropdown(select) {
   const wrap = select.closest('.dd');
   if (!wrap) return;
-  const button = $('.dd-btn', wrap), list = $('.dd-list', wrap);
+  const button = $('.dd-btn', wrap);
+  const list = $('.dd-list', wrap);
   const chosen = select.selectedOptions[0];
   button.textContent = chosen ? chosen.textContent : '';
   button.disabled = select.disabled;
@@ -85,7 +86,8 @@ function closeDropdown() {
 
 function openDropdown(wrap) {
   closeDropdown();
-  const button = $('.dd-btn', wrap), list = $('.dd-list', wrap);
+  const button = $('.dd-btn', wrap);
+  const list = $('.dd-list', wrap);
   DD_OPEN = wrap;
   list.hidden = false;
   button.setAttribute('aria-expanded', 'true');

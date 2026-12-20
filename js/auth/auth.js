@@ -5,7 +5,10 @@
    Everything runs in the browser, so this shows the flow but is not real security. */
 (function (root) {
   'use strict';
-  const SEC = 1e3, MIN = 60 * SEC, HOUR = 60 * MIN, DAY = 24 * HOUR;
+  const SEC = 1e3;
+  const MIN = 60 * SEC;
+  const HOUR = 60 * MIN;
+  const DAY = 24 * HOUR;
 
   /* ---------- rules ---------- */
   const CODE_TTL          = 5 * MIN;    // how long a code stays valid

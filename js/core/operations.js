@@ -85,20 +85,17 @@ function plateNeedsConfirm(plate0) {
 /* A car arrives. `conf` is how sure the plate reader was (0..1), `force` is an admin confirming a doubtful read.
    Returns the decision, the rules that fired and, when admitted, the route (the page decides to draw it). */
 function doEntry(plate0, conf, force) {
-  const tm = now(),
-    plate = normPlate(plate0);
+  const tm = now();
+  const plate = normPlate(plate0);
   if (!plate) return { err: 'bad_plate' };
-  const v = S.veh[plate],
-    inside = !!activeSes(plate);
-  const res =
-    S.res
-      .filter(
-        r => r.plate === plate && r.status === 'booked' && r.start - ARRIVAL_WINDOW <= tm && tm <= r.end,
-      )
-      .sort((a, b) => Math.abs(a.start - tm) - Math.abs(b.start - tm))[0] || null;
+  const v = S.veh[plate];
+  const inside = !!activeSes(plate);
+  const res = S.res
+    .filter(r => r.plate === plate && r.status === 'booked' && r.start - ARRIVAL_WINDOW <= tm && tm <= r.end)
+    .sort((a, b) => Math.abs(a.start - tm) - Math.abs(b.start - tm))[0] || null;
   const released = res ? null : releasedBookingOf(plate, tm);
-  const delta = res ? Math.round((tm - res.start) / MIN) : null,
-    resFree = res ? !S.ses.some(s => s.spot === res.spot && !s.exit) : false;
+  const delta = res ? Math.round((tm - res.start) / MIN) : null;
+  const resFree = res ? !S.ses.some(s => s.spot === res.spot && !s.exit) : false;
   const { f, fired } = infer({
     known: !!v,
     role: v?.role || 'guest',
@@ -153,8 +150,8 @@ function exitQuote(plate0) {
   if (!plate) return { err: 'bad_plate' };
   const s = activeSes(plate);
   if (!s) return { err: 'not_inside' };
-  const tm = now(),
-    role = s.role || roleOf(plate);
+  const tm = now();
+  const role = s.role || roleOf(plate);
   return { plate, s, role, fee: calcFee(s.entry, tm, role), tm };
 }
 /* The car pays (`method`) and leaves; its booking, if any, is completed. */
@@ -178,14 +175,8 @@ function bookingProblem(d) {
   if (Schedule.conflictFor(S.res, d, d.id)) return 'conflict';
   if (Schedule.carInsideBlocks(S.ses, d, tm)) return 'inside';
   const person = d.owner && DIRECTORY.find(u => u.email === d.owner);
-  if (
-    person &&
-    Schedule.limitReached(
-      S.res.filter(x => Access.ownsReservation(person, x)),
-      tm,
-    )
-  )
-    return 'limit';
+  const theirs = person ? S.res.filter(x => Access.ownsReservation(person, x)) : [];
+  if (person && Schedule.limitReached(theirs, tm)) return 'limit';
   return null;
 }
 /* Why a bay cannot be booked for request `d`: 'type' (reserved for other drivers, by the rule base),
@@ -213,13 +204,16 @@ function applyOwnerRules(r) {
    Every booking path ends here, so this re-checks everything itself instead of trusting the caller:
    the time rules first (Booking.validate), then the car and person rules, then the bay.
    Returns {ok:true,res} or {ok:false,reason}, reason being a Booking.validate reason, 'conflict' | 'inside'
-   | 'limit', 'bad_owner' | 'plate_taken', 'type' | 'taken', or 'none' (no allowed bay is free). */
+   | 'limit', 'bad_owner' | 'plate_taken' | 'bad_driver' (unknown role or need), 'type' | 'taken', or 'none' (no allowed bay is free). */
 function reserve(d, spotId) {
-  const r = { id: S.seq, status: 'booked', created: now(), ...d };
+  // The caller's fields come first so it can never set the id, status or creation time; the plate is stored in
+  // its normal form so "gg 104 st" and "GG-104-ST" are one car for the overlap and limit rules.
+  const r = { ...d, plate: normPlate(d.plate), id: S.seq, status: 'booked', created: now() };
   const timeCheck = Booking.validate(r, now());
   if (!timeCheck.ok) return { ok: false, reason: timeCheck.reason };
   const ownerCheck = applyOwnerRules(r);
   if (!ownerCheck.ok) return ownerCheck;
+  if (!ROLES.includes(r.role) || !NEEDS.includes(r.needs)) return { ok: false, reason: 'bad_driver' };
   const bad = bookingProblem(r);
   if (bad) return { ok: false, reason: bad };
   if (spotId) {

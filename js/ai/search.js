@@ -3,12 +3,12 @@
    uniform-cost search, so the lab can show how many fewer cells A* has to look at. */
 
 function astar(start, goal, useH = true) {
-  const key = (r, c) => r * GW + c,
-    h = (r, c) => (useH ? Math.abs(r - goal[0]) + Math.abs(c - goal[1]) : 0);
-  const g = new Map([[key(...start), 0]]),
-    prev = new Map(),
-    open = [[h(...start), 0, start]],
-    closed = new Set();
+  const key = (r, c) => r * GW + c;
+  const h = (r, c) => (useH ? Math.abs(r - goal[0]) + Math.abs(c - goal[1]) : 0);
+  const g = new Map([[key(...start), 0]]);
+  const prev = new Map();
+  const open = [[h(...start), 0, start]];
+  const closed = new Set();
   let order = 0;
   while (open.length) {
     open.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -32,11 +32,11 @@ function astar(start, goal, useH = true) {
       [-1, 0],
       [0, -1],
     ]) {
-      const nr = cur[0] + a,
-        nc = cur[1] + b;
+      const nr = cur[0] + a;
+      const nc = cur[1] + b;
       if (!walkable(nr, nc)) continue;
-      const nk = key(nr, nc),
-        ng = g.get(ck) + 1;
+      const nk = key(nr, nc);
+      const ng = g.get(ck) + 1;
       if (ng < (g.get(nk) ?? Infinity)) {
         g.set(nk, ng);
         prev.set(nk, cur);

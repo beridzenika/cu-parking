@@ -3,19 +3,18 @@
 
 /* ================= PAGE STATE ================= */
 
-let VIEW = 'dashboard',
-  ROUTE = null,
-  SEL = null,
-  RF = 'up',
-  LASTNLP = null,
-  LASTGATE = null,
-  LASTOCR = null;
+let VIEW = 'dashboard';
+let ROUTE = null;
+let SEL = null;
+let RF = 'up';
+let LASTNLP = null;
+let LASTGATE = null;
+let LASTOCR = null;
 const RV = {};
 /* Who is signed in ('user' or 'admin'), set by login.js. What each role may do is decided in js/auth/access.js. */
-let ROLE = null,
-  ME = null,
-  VIEWAT = null; // VIEWAT: a later time the map is being shown at (null = now)
-//   // ME: the signed-in person ({email,name,role,plates} for users, {username,name} for admins)
+let ROLE = null;
+let ME = null;       // the signed-in person: {email,name,role,plates} for users, {username,name} for admins
+let VIEWAT = null;   // a later time the map is being shown at (null = now)
 const can = action => Access.canDo(ROLE, action);
 
 /* Guard for admin-only functions. The click handler already refuses these controls for everyone else,
@@ -55,8 +54,8 @@ const opts = (arr, val, lab) =>
     )
     .join('');
 function fillSel(sel, arr, lab) {
-  const el = $(sel),
-    v = el.value;
+  const el = $(sel);
+  const v = el.value;
   el.innerHTML = opts(arr, v || arr[0], lab);
   if (v && arr.map(String).includes(v)) el.value = v;
 }
@@ -156,7 +155,8 @@ function closeModal() {
 function trapModalFocus(e) {
   const items = $$(FOCUSABLE, $('#mbox')).filter(isShown);
   if (!items.length) return;
-  const first = items[0], last = items[items.length - 1];
+  const first = items[0];
+  const last = items[items.length - 1];
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
@@ -164,15 +164,15 @@ const hourNow = () => {
   const d = new Date(now());
   return d.getHours() + d.getMinutes() / 60;
 };
-const roleLab = r => t('role_' + r),
-  needLab = n => t('need_' + n),
-  typeLab = x => t('ty_' + x);
+const roleLab = r => t('role_' + r);
+const needLab = n => t('need_' + n);
+const typeLab = x => t('ty_' + x);
 
 /* On phones, tables with class .stack show each cell with its column name. */
 new MutationObserver(() => {
   for (const c of document.querySelectorAll('.stack td:not([data-l])')) {
-    let i = 0,
-      p = c;
+    let i = 0;
+    let p = c;
     while ((p = p.previousElementSibling)) i += p.colSpan;
     c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || '';
   }

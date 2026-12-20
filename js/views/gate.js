@@ -3,23 +3,23 @@
    Payment is simulated. */
 
 RV.gate = () => {
-  const sel = $('#genFor'),
-    v = sel.value,
-    tm = now();
+  const sel = $('#genFor');
+  const v = sel.value;
+  const tm = now();
   const up = S.res
     .filter(r => r.status === 'booked' && r.start < tm + 3 * HOUR)
     .sort((a, b) => a.start - b.start)
     .map(r => r.plate);
   const inside = Object.keys(S.veh).filter(p => activeSes(p));
   const group = (label, plates) =>
-    plates.length ? `<optgroup label="${esc(label)}">${plates.map(p => `<option>${p}</option>`).join('')}</optgroup>` : '';
+    plates.length ? `<optgroup label="${esc(label)}">${plates.map(p => `<option>${esc(p)}</option>`).join('')}</optgroup>` : '';
   sel.innerHTML =
     `<option value="">${t('gen_random')}</option>` +
     group(t('gen_booked'), up) +
     group(t('gen_inside'), inside);
   if (v) sel.value = v;
   $('#plates').innerHTML = Object.keys(S.veh)
-    .map(p => `<option value="${p}">${esc(S.veh[p].name)}</option>`)
+    .map(p => `<option value="${esc(p)}">${esc(S.veh[p].name)}</option>`)
     .join('');
   nnStatus();
   camDraw(GATE_CAM);

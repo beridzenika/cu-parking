@@ -5,8 +5,8 @@ RV.lot = () => {
   const at = viewAtNow();
   fillSel('#fType', ['all', ...TYPES], x => (x === 'all' ? t('all') : typeLab(x)));
   fillSel('#fSt', ['all', 'f', 'o', 'r'], x => (x === 'all' ? t('all') : t('st_' + x)));
-  const ft = $('#fType').value,
-    fs = $('#fSt').value;
+  const ft = $('#fType').value;
+  const fs = $('#fSt').value;
   const route = ROUTE && ROUTE.spot === SEL ? ROUTE : null;
   $('#map-lot').innerHTML = lotHTML({
     at,
@@ -38,9 +38,11 @@ const walkRolesForViewer = () => (ROLE === 'admin' ? [SIDE_DOOR_ROLES[0], 'guest
 
 /* One "to the building" row (or two for an admin): how far, and which way. */
 function walkRowsHTML(id) {
-  const roles = walkRolesForViewer(), labels = roles.length > 1 ? ['walk_staff', 'walk_other'] : ['walk'];
+  const roles = walkRolesForViewer();
+  const labels = roles.length > 1 ? ['walk_staff', 'walk_other'] : ['walk'];
   return roles.map((role, i) => {
-    const w = walkRoute(id, role), m = Math.round(w.metres);
+    const w = walkRoute(id, role);
+    const m = Math.round(w.metres);
     const text = w.via === 'side' ? t('walk_side', { m }) : t('walk_around', { m, x: AROUND_EXTRA_M });
     return `<dt>${t(labels[i])}</dt><dd>${text}</dd>`;
   }).join('');

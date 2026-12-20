@@ -87,3 +87,11 @@ test('"talk to staff" and "I am late" are understood in both languages', () => {
   assert.equal(intent('I am stuck in traffic'), 'late');
   assert.equal(intent('ცოტა დამაგვიანდება'), 'late');
 });
+
+test('times: "7:30 pm" and "12:15 am" use the am/pm that follows the minutes', () => {
+  assert.deepEqual(entities('book at 7:30 pm').time, { h: 19, m: 30 });
+  assert.deepEqual(entities('book at 7.30pm').time, { h: 19, m: 30 });
+  assert.deepEqual(entities('book at 12:15 am').time, { h: 0, m: 15 });
+  assert.deepEqual(entities('book at 12:15 pm').time, { h: 12, m: 15 });
+  assert.deepEqual(entities('book at 7:30 am').time, { h: 7, m: 30 });
+});

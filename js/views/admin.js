@@ -3,8 +3,8 @@
    the weather / exam-day conditions on the dashboard.)
    Access is enforced in js/ui/render.js go() and in the click handlers in js/app.js. */
 RV.admin = () => {
-  const tm = now(),
-    d0 = dayStart(tm);
+  const tm = now();
+  const d0 = dayStart(tm);
 
   // Money today: finished stays with their fee, plus entries since midnight.
   const paid = S.ses.filter(s => s.exit && s.exit >= d0 && s.exit <= tm);

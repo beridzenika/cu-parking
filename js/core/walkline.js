@@ -34,7 +34,8 @@ const pathMetres = points =>
 /* Along the aisle (or lane) to the gap, down the gap, onto the door. */
 function sideDoorPoints(sp, doorIndex) {
   const rowY = sp.z === 'C' || sp.z === 'D' ? AISLE_WALK_Y : LANE_WALK_Y;
-  const [doorX, doorY] = SIDE_DOORS[doorIndex], gapX = GAP_X[doorIndex];
+  const [doorX, doorY] = SIDE_DOORS[doorIndex];
+  const gapX = GAP_X[doorIndex];
   return dropRedundant([[sp.mx, sp.my], [sp.mx, rowY], [gapX, rowY], [gapX, doorY], [doorX, doorY]]);
 }
 

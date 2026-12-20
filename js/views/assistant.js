@@ -75,11 +75,11 @@ const openMessagesButton = l =>
 
 const ACT = {
   avail(e, l) {
-    const tm = now(),
-      fr = SPOTS.filter(s => spotStatus(s.id, tm).st === 'f'),
-      by = ty => fr.filter(s => s.type === ty).length;
-    const ty = e.type || 'reg',
-      best = fr.filter(s => s.type === ty).sort((a, b) => WALK[a.id] - WALK[b.id])[0];
+    const tm = now();
+    const fr = SPOTS.filter(s => spotStatus(s.id, tm).st === 'f');
+    const by = ty => fr.filter(s => s.type === ty).length;
+    const ty = e.type || 'reg';
+    const best = fr.filter(s => s.type === ty).sort((a, b) => WALK[a.id] - WALK[b.id])[0];
     let h = tl(l, 'bot_avail', {
       n: fr.length,
       t: SPOTS.length,
@@ -104,10 +104,10 @@ const ACT = {
       S.pend = null;
       return tl(l, 'bot_plate_taken');
     }
-    const v = S.veh[e.plate],
-      tm = now(),
-      hh = e.time ? e.time.h : new Date(tm + HOUR).getHours(),
-      mm = e.time ? e.time.m : 0;
+    const v = S.veh[e.plate];
+    const tm = now();
+    const hh = e.time ? e.time.h : new Date(tm + HOUR).getHours();
+    const mm = e.time ? e.time.m : 0;
     let day = e.day;
     if (day == null)
       day = hh * 60 + mm < new Date(tm).getHours() * 60 + new Date(tm).getMinutes() ? 1 : 0;
@@ -137,8 +137,8 @@ const ACT = {
     return h;
   },
   tariff(e, l) {
-    const tm = now(),
-      role = ROLE === 'user' ? ME.role : e.plate ? roleOf(e.plate) : 'guest';
+    const tm = now();
+    const role = ROLE === 'user' ? ME.role : e.plate ? roleOf(e.plate) : 'guest';
     if (e.dur) {
       const f = calcFee(tm, tm + e.dur * HOUR, role);
       return tl(l, 'bot_tariff_calc', { d: e.dur, r: tl(l, 'role_' + role), f: gel(f.total) });
@@ -153,9 +153,9 @@ const ACT = {
     const tm = now();
     if (e.time) {
       let day = e.day ?? (e.time.h < new Date(tm).getHours() ? 1 : 0);
-      const ms = dayStart(tm) + day * DAY + e.time.h * HOUR,
-        c = conditionsAt(ms),
-        v = knn({ dow: new Date(ms).getDay(), h: e.time.h, rain: isRainy(c), exam: !!c.exam });
+      const ms = dayStart(tm) + day * DAY + e.time.h * HOUR;
+      const c = conditionsAt(ms);
+      const v = knn({ dow: new Date(ms).getDay(), h: e.time.h, rain: isRainy(c), exam: !!c.exam });
       return tl(l, 'bot_fc_at', {
         w: when(ms, l),
         p: pct(v),
@@ -228,8 +228,8 @@ const ACT = {
   },
 };
 function chatHandle(text) {
-  const e = entities(text),
-    cl = nbClassify(text);
+  const e = entities(text);
+  const cl = nbClassify(text);
   let intent = cl.ranked[0][0];
   const conf = cl.ranked[0][1];
   const plateOnly =

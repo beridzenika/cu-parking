@@ -11,7 +11,7 @@ const opsButton = (attr, value, label, cls = '') =>
 
 /* The coloured chip that says where a parked car stands against its booked time. */
 function insideChipHTML(c) {
-  if (c.state === 'over') return `<span class="st over">${t('ops_over', { m: Math.round(c.overMs / MIN) })}</span>`;
+  if (c.state === 'over') return `<span class="st over">${t('ops_over', { d: durTxt(c.overMs) })}</span>`;
   if (c.state === 'ending') return `<span class="st ending">${t('ops_ending', { m: Math.max(1, Math.round(c.leftMs / MIN)) })}</span>`;
   if (c.state === 'ok') return `<span class="st ok">${t('ops_left', { d: durTxt(c.leftMs) })}</span>`;
   return `<span class="st walkin">${t('ops_walkin')}</span>`;
@@ -41,7 +41,8 @@ function insideRow(c) {
 }
 
 function expectedRow(e) {
-  const r = e.res, p = arrivalP(r);
+  const r = e.res;
+  const p = arrivalP(r);
   const release = e.state === 'late' ? opsButton('release', r.id, t('ops_release'), 'warn') : '';
   return `<tr class="${e.state}">
     <td><span class="plate">${esc(r.plate)}</span><br><small class="note">${driverName(r.plate)} · ${roleLab(r.role)}</small></td>

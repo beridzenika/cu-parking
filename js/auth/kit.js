@@ -32,7 +32,9 @@
     /* --- lockout: N wrong tries lock an id for a while; persisted so a reload cannot reset it --- */
     function lockout({ key, maxAttempts, lockTime }) {
       const load = () => {
-        const saved = parse(read(local, key)), t = now(), live = {};
+        const saved = parse(read(local, key));
+        const t = now();
+        const live = {};
         if (saved && typeof saved === 'object' && !Array.isArray(saved))
           for (const [id, rec] of Object.entries(saved)) if (rec && rec.until > t) live[id] = rec; // drop expired locks
           else if (rec && rec.until === 0 && rec.fails > 0) live[id] = rec;                         // keep partial counts
@@ -49,7 +51,8 @@
         },
         /* Count a failed try. Returns the lock (when this try tripped it) or the tries left. */
         fail(id) {
-          const recs = load(), rec = recs[id] || { fails: 0, until: 0 };
+          const recs = load();
+          const rec = recs[id] || { fails: 0, until: 0 };
           rec.fails += 1;
           if (rec.fails >= maxAttempts) { rec.until = now() + lockTime; rec.fails = 0; }
           recs[id] = rec; save(recs);

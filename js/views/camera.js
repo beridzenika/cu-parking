@@ -11,8 +11,8 @@ const GATE_CAM = newCamera('#cam', 'cam_empty');          // gate: upload or gen
 const FORM_CAM = newCamera('#rfCam', 'cam_empty_form');   // form: upload only
 
 function camDraw(cam) {
-  const c = $(cam.canvasSel),
-    g = c.getContext('2d');
+  const c = $(cam.canvasSel);
+  const g = c.getContext('2d');
   if (!cam.src) {
     c.width = 640;
     c.height = 240;
@@ -43,15 +43,15 @@ function camDraw(cam) {
   }
 }
 function camPt(cam, e) {
-  const c = $(cam.canvasSel),
-    b = c.getBoundingClientRect();
+  const c = $(cam.canvasSel);
+  const b = c.getBoundingClientRect();
   return [((e.clientX - b.left) * c.width) / b.width, ((e.clientY - b.top) * c.height) / b.height];
 }
 function makePlateImage(text) {
-  const r = Math.random,
-    W = 760,
-    H = 300,
-    c = document.createElement('canvas');
+  const r = Math.random;
+  const W = 760;
+  const H = 300;
+  const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const g = c.getContext('2d');
@@ -65,8 +65,8 @@ function makePlateImage(text) {
   g.save();
   g.translate(W / 2 + (r() - 0.5) * 30, H / 2 + (r() - 0.5) * 16);
   g.rotate((r() - 0.5) * 0.05);
-  const pw = 520,
-    ph = 112;
+  const pw = 520;
+  const ph = 112;
   g.fillStyle = '#000';
   g.beginPath();
   g.roundRect(-pw / 2 - 4, -ph / 2 - 4, pw + 8, ph + 8, 12);
@@ -90,10 +90,10 @@ function makePlateImage(text) {
   g.font = '800 84px "Noto Sans", Arial, sans-serif';
   g.textBaseline = 'middle';
   g.textAlign = 'left';
-  const gap = 7,
-    ws = [...text].map(ch => g.measureText(ch).width),
-    tw = ws.reduce((a, b) => a + b, 0) + gap * (text.length - 1),
-    k = Math.min(1, (pw - 96) / tw);
+  const gap = 7;
+  const ws = [...text].map(ch => g.measureText(ch).width);
+  const tw = ws.reduce((a, b) => a + b, 0) + gap * (text.length - 1);
+  const k = Math.min(1, (pw - 96) / tw);
   g.save();
   g.translate(28 - (tw * k) / 2, 4);
   g.scale(k, 1);
@@ -104,8 +104,8 @@ function makePlateImage(text) {
   });
   g.restore();
   g.restore();
-  const id = g.getImageData(0, 0, W, H),
-    d = id.data;
+  const id = g.getImageData(0, 0, W, H);
+  const d = id.data;
   for (let i = 0; i < d.length; i += 4) {
     const n = (r() - 0.5) * 28;
     d[i] += n;
@@ -113,8 +113,8 @@ function makePlateImage(text) {
     d[i + 2] += n;
   }
   g.putImageData(id, 0, 0);
-  const cx = W / 2,
-    cy = H / 2;
+  const cx = W / 2;
+  const cy = H / 2;
   return { c, rect: { x: cx - pw / 2 - 30, y: cy - ph / 2 - 22, w: pw + 60, h: ph + 44 } };
 }
 function renderOCR(o, outSel = '#ocrOut') {
@@ -140,8 +140,8 @@ function renderOCR(o, outSel = '#ocrOut') {
   const dc = $('.ocrdbg', out);
   dc.width = o.W;
   dc.height = o.H;
-  const g = dc.getContext('2d'),
-    im = g.createImageData(o.W, o.H);
+  const g = dc.getContext('2d');
+  const im = g.createImageData(o.W, o.H);
   for (let i = 0; i < o.W * o.H; i++) {
     const v = o.B[i] ? 0 : 255;
     im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v;
@@ -164,8 +164,8 @@ function plateIssueText(o) {
   return t(o.issue.kind === 'length' ? 'ocr_bad_length' : 'ocr_bad_shape', params);
 }
 function drawVec(cv, v) {
-  const g = cv.getContext('2d'),
-    im = g.createImageData(16, 16);
+  const g = cv.getContext('2d');
+  const im = g.createImageData(16, 16);
   for (let i = 0; i < 256; i++) {
     const x = (v[i] * 255) | 0;
     im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = x;
@@ -234,7 +234,8 @@ function bindCamera(cam, uploadSel) {
 async function readFromCamera(cam, outSel, buttonSel) {
   if (!cam.src) { toast(t('cam_need')); return null; }
   if (!NN.ready) { toast(t('nn_wait')); return null; }
-  const out = $(outSel), button = $(buttonSel);
+  const out = $(outSel);
+  const button = $(buttonSel);
   const area = cam.rect || { x: 0, y: 0, w: cam.src.width, h: cam.src.height };
   out.innerHTML = skeletonHTML(t('reading_plate'));
   out.setAttribute('aria-busy', 'true');
