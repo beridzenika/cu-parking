@@ -33,6 +33,10 @@ function walkable(r, c) {
     !(x >= 630 && x <= 955 && y < 140);
   return aisle || (x >= 465 && x <= 515 && y <= 95);
 }
+/* The building tower in the middle of the lower row: its walls (x) and the top edge (y). The bays end beside it. */
+const TOWER_LEFT = 395,
+  TOWER_RIGHT = 575,
+  TOWER_TOP = 210 - LOWER_SHIFT;
 const ENT = [0, 24],
   DOOR = [9 - LOWER_SHIFT / CS, 24];
 const SPOTS = [],
@@ -130,4 +134,4 @@ const WALK = {};
   }
   for (const sp of SPOTS) WALK[sp.id] = dist.get(sp.acc[0] * GW + sp.acc[1]) + 1;
 }
-const metres = id => WALK[id] * 2;
+

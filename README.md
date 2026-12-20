@@ -115,7 +115,7 @@ dialog) and cancelling. Quick-question chips sit above the input.
 | Screen | Who | What it does |
 |---|---|---|
 | **Dashboard** | everyone | free / occupied / reserved counts, today's entries, a live lot map (with the *map at a time* bar), the occupancy forecast against what really happened, the next bookings. Users also get the one-click **Reserve now** card; admins get the **simulated time** panel. |
-| **Parking spots** | everyone | the full map with filters (spot type, status), the *map at a time* bar, click a bay for its details **and its route** (drawn straight away), and **Reserve this spot** (users). |
+| **Parking spots** | everyone | the full map with filters (spot type, status), the *map at a time* bar, click a bay for its details **and its route** (drawn straight away, with the dotted walk to the building: staff and VIP use the side doors beside the tower, everyone else walks out through the car entrance and 200 m round; admins see both), and **Reserve this spot** (users). |
 | **Reservations** | everyone | the booking form (with plate reading from a photo), the list of bookings (a user's own; everyone's for an admin, with names, roles, AI predictions and check-in), and the optimizer (admin). |
 | **Entry / exit** | admin | the gate console: read a plate from a photo (or generate a test photo), the rule base decides *admit / confirm / deny*, the route is drawn, exit shows the fee and takes payment. |
 | **Tariffs** | admin | hourly price by time band, role multipliers, grace period, a day-band chart and a fee calculator. |
@@ -263,6 +263,7 @@ Tests come first: a rule or bug fix starts as a failing test in `tests/`.
 | `operations` | booking end to end (a user cannot claim a role or need), entry/exit, no-shows, overstay moves |
 | `tariff` | fees across bands, grace period, role multipliers, rounding |
 | `driveline` | the drawn route: turns, final angle, parallel-bay reversing, clearance from other bays |
+| `walkline` | walking to the building: side doors for staff and VIP, the +200 m walk round for everyone else, no walking through bays or the tower |
 | `rules`, `models`, `lot`, `nlp` | the rule base, Bayesian network, forecast, route search, bay geometry, language understanding |
 | `seed`, `utils` | the generated demo day obeys the same rules; loading damaged saves; shared helpers, plate format and `plateIssue` |
 | `i18n` | English and Georgian have the same keys, and every string the code asks for exists |
@@ -300,6 +301,7 @@ js/
     utils.js               DOM helpers, escaping, time formatting, translations, plate format and checks
     lot.js                 geometry of the 40 bays, drivable grid, walking distances
     driveline.js           the exact line a car draws to a bay (lanes, turns, reversing into parallel bays)
+    walkline.js            the walk from a bay to the building: side doors (staff, VIP) or out the car entrance + 200 m (everyone else)
     state.js               app state, localStorage, activity log, bay status
     tariff.js              fee calculation across time-of-day bands
     operations.js          entry/exit, reserve(), no-show checks, traffic simulator

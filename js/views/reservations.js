@@ -142,7 +142,7 @@ function resPreview() {
   showOddPlateNotice(d.plate);
   $('#rfPred').innerHTML =
     `<div${adm ? '' : ' hidden'}>${t('kb_allowed')}:<b>${[...f.allowed].map(typeLab).join(', ')}</b>${f.prefer ? ' · ' + t('kb_prefer') + ': <b>' + typeLab(f.prefer) + '</b>' : ''}</div>
- <div>${sp ? t('suggest_spot', { s: sp, m: metres(sp) }) : `<span class="warn">${t('no_spot')}</span>`}</div>
+ <div>${sp ? t('suggest_spot', { s: sp, m: metres(sp, d.role) }) : `<span class="warn">${t('no_spot')}</span>`}</div>
  <div class="pl"${adm ? '' : ' hidden'}><span>${t('p_on')} ${pct(p.ontime)} · ${t('p_late')} ${pct(p.late)} · ${t('p_noshow')} ${pct(p.noshow)}</span></div>${adm ? pBar(p) : ''}
  <div class="note" style="margin:0"${adm ? '' : ' hidden'}>${t('rel_' + (rel || 'none'))} · ${t('hold_v', { m: holdForLateness(p.late) })}</div>
  <div class="pl"><span>${t('bk_price')}: <b>${priceText(fee.total)}</b></span></div>`;

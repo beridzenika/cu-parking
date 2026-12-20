@@ -183,7 +183,7 @@ const ACT = {
         p: e.plate,
         s: s.spot,
         n: ROUTE.len - 1,
-        m: metres(s.spot),
+        m: metres(s.spot, roleOf(s.plate)),
         t: hm(s.entry),
       }) +
       ` <button class="btn sm" type="button" data-showroute="${s.spot}">${tl(l, 'show_route')}</button>`

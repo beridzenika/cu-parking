@@ -7,9 +7,11 @@ RV.lot = () => {
   fillSel('#fSt', ['all', 'f', 'o', 'r'], x => (x === 'all' ? t('all') : t('st_' + x)));
   const ft = $('#fType').value,
     fs = $('#fSt').value;
+  const route = ROUTE && ROUTE.spot === SEL ? ROUTE : null;
   $('#map-lot').innerHTML = lotHTML({
     at,
-    route: ROUTE && ROUTE.spot === SEL ? ROUTE : null,
+    route,
+    walks: route ? walkRolesForViewer().map(role => walkRoute(SEL, role)) : [],
     sel: SEL,
     filter: (sp, st) => (ft === 'all' || sp.type === ft) && (fs === 'all' || st === fs),
   });
@@ -26,6 +28,22 @@ function typeStatHTML(type) {
     `<div class="pbar"><i style="width:${(free / all.length) * 100}%;background:var(--free)"></i></div>` +
     `<b class="num">${free} / ${all.length}</b></div>`
   );
+}
+
+/* ================= WALKING TO THE BUILDING ================= */
+
+/* A signed-in user sees the walk for their own role. An admin sees both ways: a side-door role and
+   an ordinary one, so the two can be compared. */
+const walkRolesForViewer = () => (ROLE === 'admin' ? [SIDE_DOOR_ROLES[0], 'guest'] : [ME ? ME.role : 'guest']);
+
+/* One "to the building" row (or two for an admin): how far, and which way. */
+function walkRowsHTML(id) {
+  const roles = walkRolesForViewer(), labels = roles.length > 1 ? ['walk_staff', 'walk_other'] : ['walk'];
+  return roles.map((role, i) => {
+    const w = walkRoute(id, role), m = Math.round(w.metres);
+    const text = w.via === 'side' ? t('walk_side', { m }) : t('walk_around', { m, x: AROUND_EXTRA_M });
+    return `<dt>${t(labels[i])}</dt><dd>${text}</dd>`;
+  }).join('');
 }
 
 /* ================= SPOT DETAILS ================= */
@@ -63,12 +81,12 @@ function spotInfoHTML(id) {
   const offer = ROLE === 'user' ? spotOffer(id) : { button: '', note: '' };   // "Reserve this spot" sits beside "Show route"
   const shown = ROUTE && ROUTE.spot === id;
   const routeNote = shown
-    ? `<p class="note">${t('route_note', { n: ROUTE.len - 1, e: ROUTE.explored })}${ROUTE.drive.reverse ? ' ' + t('route_rev') : ''}</p>`
+    ? `<p class="note">${t('route_note', { n: ROUTE.len - 1, e: ROUTE.explored })}${ROUTE.drive.reverse ? ' ' + t('route_rev') : ''} ${t('walk_lg')}</p>`
     : '';
 
   return `<div class="ch"><h2>${t('spot')} ${id}</h2><span class="st ${status.st}">${t('st_' + status.st)}</span></div>
     <dl class="kv"><dt>${t('type')}</dt><dd>${typeLab(sp.type)}</dd>
-    <dt>${t('walk')}</dt><dd>${t('walk_v', { m: metres(id) })}</dd>
+    ${walkRowsHTML(id)}
     ${seeCar ? carRowsHTML(session, tm) : ''}${bookingRowsHTML(visible, admin)}</dl>
     <div class="acts spotacts"><button class="btn" type="button" data-route="${id}">${t('show_route')}</button>${offer.button}</div>
     ${offer.note}${routeNote}`;

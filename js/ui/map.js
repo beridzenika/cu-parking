@@ -45,7 +45,11 @@ function captionsSVG() {
   const building = `font-size="11" font-weight="700" fill="#fff" opacity=".85"`;
   const BLD_Y = 324 - LOWER_SHIFT;                           // the label sits on the building strip
   const gate = `text-anchor="middle" font-size="9" font-weight="800" fill="#fff"`;
+  const door = ([x, y]) =>
+    `<rect x="${x - 4}" y="${y - 9}" width="8" height="18" rx="2" fill="#ffd54f" stroke="#a24f39" stroke-width="1.5">` +
+    `<title>${esc(t('side_door'))}</title></rect>`;
   return (
+    SIDE_DOORS.map(door).join('') +
     `<text x="200" y="${BLD_Y}" ${building}>${esc(t('bld'))}</text>` +
     `<text x="660" y="${BLD_Y}" ${building}>${esc(t('bld'))}</text>` +
     `<rect x="525" y="34" width="66" height="32" rx="4" fill="#336699" stroke="#fff" stroke-width="1.5"/>` +
@@ -84,6 +88,17 @@ function routeHTML(route) {
   return `<polyline class="rt" points="${pointsAttr(forward)}"/>` +
     (reverse ? `<polyline class="rt rev" points="${pointsAttr(reverse)}"/>` : '') +
     `<circle cx="${x0}" cy="${y0}" r="6" fill="#ffa000" stroke="#fff" stroke-width="2"/>`;
+}
+
+/* The walk from the bay to the building: a dotted line, with a "+200 m" tag at the car entrance when the
+   walk goes out that way. */
+function walkHTML(w) {
+  const line = `<polyline class="wk" points="${pointsAttr(roundCorners(w.points, WALK_CORNER_REACH))}"/>`;
+  if (w.via === 'side') return line;
+  const [x, y] = w.points[w.points.length - 1];
+  return line +
+    `<g class="wkbadge"><rect x="${x + 8}" y="${y + 6}" width="76" height="16" rx="8"/>` +
+    `<text x="${x + 46}" y="${y + 17.5}">${esc(t('walk_extra', { x: AROUND_EXTRA_M }))}</text></g>`;
 }
 
 /* ================= ONE BAY ================= */
@@ -142,12 +157,13 @@ function bayHTML(sp, o, route) {
 
 /* Options `o`: at (a later time), route, explored (draw the search area), sel (selected bay),
    filter(sp, status) (dim others), pick (Set of bays that can be clicked in the booking dialog),
-   clickAttr (the data-attribute a bay click carries; default "spot" opens the bay's details). */
+   walks (walking routes from walkRoute() to draw), clickAttr (the data-attribute a bay click carries; default "spot" opens the bay's details). */
 function lotHTML(o = {}) {
   const route = o.route;
   let svg = `<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="${esc(t('map_h'))}">` + lotBase();
   if (o.explored && route && route.closed) svg += exploredHTML(route);
   if (route && route.drive) svg += routeHTML(route);
+  for (const w of o.walks || []) svg += walkHTML(w);
   for (const sp of SPOTS) svg += bayHTML(sp, o, route);
   return svg + '</svg>';
 }

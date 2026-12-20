@@ -19,6 +19,7 @@ const LOGIC_SCRIPTS = [
   'js/core/tariff.js',
   'js/core/schedule.js',
   'js/core/driveline.js',
+  'js/core/walkline.js',
   'js/ai/search.js',
   'js/ai/knowledge.js',
   'js/ai/uncertainty.js',

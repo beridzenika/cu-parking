@@ -202,7 +202,7 @@ function reviewHTML() {
   // The suggested bay and the next best ones, as buttons; the map below shows all of them.
   const chosen = BK.spot || null;
   const spotChips = shown.slice(0, SPOT_CHIPS).map((id, i) => {
-    const label = `${id} · ${metres(id)} m${i === 0 && !chosen ? ' · ' + t('pk_best') : ''}`;
+    const label = `${id} · ${metres(id, BK.base && BK.base.role)} m${i === 0 && !chosen ? ' · ' + t('pk_best') : ''}`;
     return chip('bkspot', id, label, id === spot);
   }).join('');
   const more = shown.length > SPOT_CHIPS ? `<span class="note">${t('pk_more', { n: shown.length - SPOT_CHIPS })}</span>` : '';
@@ -228,7 +228,7 @@ function reviewHTML() {
 /* The facts of a booking, used both before and after confirming. */
 function summaryHTML(d, spot, fee) {
   const spotLine = spot
-    ? `<b>${spot}</b> · ${typeLab(SP[spot].type)} · ${t('walk_v', { m: metres(spot) })}${BK.spot || BK.stage === 'done' ? '' : `<br><small class="note">${t('bk_auto')}</small>`}`
+    ? `<b>${spot}</b> · ${typeLab(SP[spot].type)} · ${t('walk_v', { m: metres(spot, d.role) })}${BK.spot || BK.stage === 'done' ? '' : `<br><small class="note">${t('bk_auto')}</small>`}`
     : '—';
   return `<dl class="kv bksum"><dt>${t('bk_spot')}</dt><dd>${spotLine}</dd>
   <dt>${t('bk_when')}</dt><dd>${when(d.start)}–${hm(d.end)} · ${durTxt(d.end - d.start)}</dd>

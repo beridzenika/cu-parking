@@ -61,7 +61,7 @@ function gateEntryHTML(o) {
   const reason = f.reason ? `<span class="note" style="margin:0">${t('why_' + f.reason)}</span>` : '';
   const bay =
     f.decision === 'admit'
-      ? `<div class="bigspot"><b>${o.spot}</b><div>${typeLab(SP[o.spot].type)}<br><small class="note">${t('walk_v', { m: metres(o.spot) })}</small></div></div>`
+      ? `<div class="bigspot"><b>${o.spot}</b><div>${typeLab(SP[o.spot].type)}<br><small class="note">${t('walk_v', { m: metres(o.spot, roleOf(o.plate)) })}</small></div></div>`
       : '';
   const confirm =
     f.decision === 'confirm'

@@ -71,6 +71,26 @@
   stroke-linejoin: round;
   opacity: 0.95;
 }
+.wk {
+  fill: none;
+  stroke: #14304f;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.5 6;          /* dotted: on foot */
+  opacity: 0.55;
+}
+.wkbadge {
+  opacity: 0.8;
+}
+.wkbadge rect {
+  fill: #14304f;
+}
+.wkbadge text {
+  fill: #fff;
+  font-size: 8px;
+  font-weight: 700;
+  text-anchor: middle;
+}
 .rt.rev {
   stroke-width: 5;
   stroke-dasharray: 4 11;           /* dashed: the car is reversing into a parallel bay */
